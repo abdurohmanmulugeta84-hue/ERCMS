@@ -53,4 +53,9 @@ desktop.ini
 *.rej
 
 .vercel
+
+# Block all .env files except examples
 .env*
+!.env.example
+!backend/.env.example
+!frontend/.env.example
