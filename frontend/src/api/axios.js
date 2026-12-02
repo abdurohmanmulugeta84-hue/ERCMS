@@ -9,6 +9,11 @@ import axios from 'axios';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
+// Fail loudly in development if the env var is missing in production context
+if (import.meta.env.PROD && !import.meta.env.VITE_API_BASE_URL) {
+  console.error('ERCMS: VITE_API_BASE_URL is not set! API calls will fail.');
+}
+
 const apiClient = axios.create({
   baseURL: BASE_URL,
   withCredentials: false,          // token auth — no cookies needed
@@ -64,4 +69,4 @@ apiClient.interceptors.response.use(
 
 export default apiClient;
 
-// build: 2026-12-02-v3
+// build: 2026-12-02-v4-force-hash-change
