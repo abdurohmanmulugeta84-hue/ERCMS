@@ -59,13 +59,10 @@ class RegistrationView(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-@method_decorator(ensure_csrf_cookie, name="dispatch")
 class LoginView(APIView):
     """
-    Session-based login.
-    The @ensure_csrf_cookie decorator guarantees the csrftoken cookie is
-    set on the response so the React client can read it for subsequent
-    mutating requests.
+    Token + Session login.
+    Returns user profile + auth token for cross-origin clients.
     """
 
     authentication_classes = []

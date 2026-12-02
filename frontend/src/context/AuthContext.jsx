@@ -1,8 +1,9 @@
 /**
  * AuthContext — global authentication state.
+ * v3 — Token Authentication (DRF TokenAuthentication)
  *
- * Uses DRF Token Authentication for cross-origin production deployment.
- * Token is stored in localStorage and sent as Authorization: Token <key>.
+ * Login returns { token, id, username, role, ... }
+ * Token stored in localStorage → sent as Authorization: Token <key>
  */
 import React, { createContext, useState, useEffect, useCallback } from 'react';
 import { login as apiLogin, logout as apiLogout, getMe } from '../api/authApi';
@@ -14,14 +15,20 @@ export function AuthProvider({ children }) {
   const [user, setUser]       = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // On mount — if a token exists in localStorage, verify it with /me
+  // On mount — restore session from localStorage token
   useEffect(() => {
     const token = getStoredToken();
     if (token) {
       getMe()
-        .then(userData => setUser(userData))
+        .then(userData => {
+          if (userData) {
+            setUser(userData);
+          } else {
+            setStoredToken(null);
+          }
+        })
         .catch(() => {
-          setStoredToken(null); // token is invalid or expired — clear it
+          setStoredToken(null);
           setUser(null);
         })
         .finally(() => setIsLoading(false));
@@ -31,11 +38,13 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback(async (username, password) => {
-    const userData = await apiLogin(username, password);
-    // Login response includes { token, ...userFields }
-    if (userData.token) {
-      setStoredToken(userData.token);
+    const data = await apiLogin(username, password);
+    // Backend returns { token, id, username, role, email, ... }
+    if (data?.token) {
+      setStoredToken(data.token);
     }
+    // Strip token from user object before storing in state
+    const { token: _t, ...userData } = data;
     setUser(userData);
     return userData;
   }, []);
@@ -43,6 +52,8 @@ export function AuthProvider({ children }) {
   const logout = useCallback(async () => {
     try {
       await apiLogout();
+    } catch {
+      // ignore logout errors
     } finally {
       setStoredToken(null);
       setUser(null);
@@ -51,7 +62,7 @@ export function AuthProvider({ children }) {
 
   const refreshUser = useCallback(async () => {
     const userData = await getMe();
-    setUser(userData);
+    if (userData) setUser(userData);
     return userData;
   }, []);
 

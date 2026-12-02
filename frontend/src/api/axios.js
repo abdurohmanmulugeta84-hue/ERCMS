@@ -1,11 +1,9 @@
 /**
  * Configured Axios instance for the ERCMS API.
+ * v3 — Token Authentication (DRF TokenAuthentication)
  *
- * Authentication strategy:
- *   - Token auth (DRF TokenAuthentication) for cross-origin production.
- *   - Token is stored in localStorage, sent as "Authorization: Token <key>".
- *   - No cookies, no CSRF issues across Vercel ↔ Render.
- *   - Session auth still works in development (same-origin proxy).
+ * Token stored in localStorage, sent as: Authorization: Token <key>
+ * Works cross-origin (Vercel ↔ Render) — no cookies, no CSRF.
  */
 import axios from 'axios';
 
@@ -13,28 +11,36 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 const apiClient = axios.create({
   baseURL: BASE_URL,
-  withCredentials: true,
+  withCredentials: false,          // token auth — no cookies needed
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
   },
 });
 
-// ── Token helpers ─────────────────────────────────────────────────────────
+// ── Token helpers ──────────────────────────────────────────────────────────
 
 export function getStoredToken() {
-  return localStorage.getItem('ercms_auth_token') || '';
-}
-
-export function setStoredToken(token) {
-  if (token) {
-    localStorage.setItem('ercms_auth_token', token);
-  } else {
-    localStorage.removeItem('ercms_auth_token');
+  try {
+    return localStorage.getItem('ercms_auth_token') || '';
+  } catch {
+    return '';
   }
 }
 
-// ── Request interceptor — attach token if present ────────────────────────
+export function setStoredToken(token) {
+  try {
+    if (token) {
+      localStorage.setItem('ercms_auth_token', token);
+    } else {
+      localStorage.removeItem('ercms_auth_token');
+    }
+  } catch {
+    // localStorage blocked (private mode edge case) — ignore
+  }
+}
+
+// ── Request interceptor — attach token on every request ───────────────────
 
 apiClient.interceptors.request.use(config => {
   const token = getStoredToken();
@@ -44,7 +50,7 @@ apiClient.interceptors.request.use(config => {
   return config;
 });
 
-// ── Response interceptor — clear token on 401 ────────────────────────────
+// ── Response interceptor — clear stale token on 401 ──────────────────────
 
 apiClient.interceptors.response.use(
   response => response,
