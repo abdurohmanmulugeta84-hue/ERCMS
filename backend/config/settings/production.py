@@ -77,16 +77,12 @@ MPESA_PASSKEY         = config("MPESA_PASSKEY",         default="")
 MPESA_ENVIRONMENT     = config("MPESA_ENVIRONMENT",     default="sandbox")
 
 # ---------------------------------------------------------------------------
-# Session + CSRF cookies — must be SameSite=None for cross-origin (Vercel ↔ Render)
+# Session + CSRF — Token auth bypasses CSRF entirely for API requests.
+# Keep cookies secure but no need for SameSite=None workarounds.
 # ---------------------------------------------------------------------------
-SESSION_COOKIE_SECURE   = True
-SESSION_COOKIE_SAMESITE = "None"   # allow cross-origin requests to send the cookie
-SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_AGE      = 86400 * 7  # 7 days
-
-CSRF_COOKIE_SECURE   = True
-CSRF_COOKIE_SAMESITE = "None"      # allow cross-origin JS to read the CSRF cookie
-CSRF_COOKIE_HTTPONLY = False       # JS must be able to read it
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE    = True
+CSRF_COOKIE_HTTPONLY  = False
 
 # ---------------------------------------------------------------------------
 # Security headers

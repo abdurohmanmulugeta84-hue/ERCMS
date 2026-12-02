@@ -103,7 +103,12 @@ class LoginView(APIView):
 
         login(request, user)
         serializer = UserProfileSerializer(user)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        # Issue or retrieve an auth token for cross-origin clients
+        from rest_framework.authtoken.models import Token
+        token, _ = Token.objects.get_or_create(user=user)
+        data = serializer.data
+        data['token'] = token.key
+        return Response(data, status=status.HTTP_200_OK)
 
 
 class LogoutView(APIView):
@@ -112,6 +117,12 @@ class LogoutView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        # Delete the auth token so it cannot be reused
+        try:
+            from rest_framework.authtoken.models import Token
+            Token.objects.filter(user=request.user).delete()
+        except Exception:
+            pass
         logout(request)
         return Response({"detail": "Logged out successfully."}, status=status.HTTP_200_OK)
 
