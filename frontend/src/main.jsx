@@ -2,25 +2,28 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 
-// Bootstrap CSS + Icons
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
-
-// Global custom styles (loaded after Bootstrap so they take precedence)
 import './styles/global.css';
 
+// i18n — must be imported before App
+import './i18n';
+
 import App from './App';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider }         from './context/AuthContext';
 import { SiteSettingsProvider } from './context/SiteSettingsContext';
+import { ThemeProvider }        from './context/ThemeContext';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
-      <SiteSettingsProvider>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </SiteSettingsProvider>
+      <ThemeProvider>
+        <SiteSettingsProvider>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </SiteSettingsProvider>
+      </ThemeProvider>
     </BrowserRouter>
   </React.StrictMode>
 );

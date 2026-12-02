@@ -1,10 +1,11 @@
-/**
- * MyEqubsPage — for Equb Members.
+﻿/**
+ * MyEqubsPage â€” for Equb Members.
  *
  * Shows the member's own memberships with Equb details, status, and
  * allows them to request membership in any active Equb.
  */
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
 import { useFetch } from '../../hooks/useFetch';
 import { getMyMemberships, requestMembership } from '../../api/membershipsApi';
@@ -13,7 +14,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import StatusBadge from '../../components/common/StatusBadge';
 
-// ── Join Request Modal ────────────────────────────────────────────────────────
+// â”€â”€ Join Request Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function JoinModal({ equbs, myMemberships, onDone, onClose }) {
   const [equbId, setEqubId] = useState('');
   const [note, setNote]     = useState('');
@@ -79,10 +80,10 @@ function JoinModal({ equbs, myMemberships, onDone, onClose }) {
                         </label>
                         <select id="join_equb" className="form-select" value={equbId}
                           onChange={e => setEqubId(e.target.value)} disabled={saving}>
-                          <option value="">— Choose an Equb —</option>
+                          <option value="">â€” Choose an Equb â€”</option>
                           {available.map(e => (
                             <option key={e.id} value={e.id}>
-                              {e.name} — ETB {Number(e.contribution_amount).toLocaleString()} / {e.frequency_display}
+                              {e.name} â€” ETB {Number(e.contribution_amount).toLocaleString()} / {e.frequency_display}
                             </option>
                           ))}
                         </select>
@@ -93,7 +94,7 @@ function JoinModal({ equbs, myMemberships, onDone, onClose }) {
                         </label>
                         <textarea id="join_note" className="form-control" rows={2}
                           value={note} onChange={e => setNote(e.target.value)}
-                          disabled={saving} placeholder="Introduce yourself to the Organizer…" />
+                          disabled={saving} placeholder="Introduce yourself to the Organizerâ€¦" />
                       </div>
                     </>
                   )}
@@ -103,7 +104,7 @@ function JoinModal({ equbs, myMemberships, onDone, onClose }) {
                     <button type="button" className="btn btn-secondary" onClick={onClose} disabled={saving}>Cancel</button>
                     <button type="submit" className="btn btn-ercms-primary" disabled={saving || !equbId}>
                       {saving
-                        ? <><span className="spinner-border spinner-border-sm me-2" />Submitting…</>
+                        ? <><span className="spinner-border spinner-border-sm me-2" />Submittingâ€¦</>
                         : 'Request Membership'}
                     </button>
                   </div>
@@ -117,8 +118,9 @@ function JoinModal({ equbs, myMemberships, onDone, onClose }) {
   );
 }
 
-// ── Main page ─────────────────────────────────────────────────────────────────
+// â”€â”€ Main page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export default function MyEqubsPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [showJoin, setShowJoin] = useState(false);
 
@@ -129,7 +131,7 @@ export default function MyEqubsPage() {
     <div>
       <div className="ercms-page-header d-flex justify-content-between align-items-center">
         <div>
-          <h1>My Equb Groups</h1>
+          <h1>{t('nav.myEqubGroups')}</h1>
           <p className="text-muted mb-0">Your Equb memberships and participation status.</p>
         </div>
         <button className="btn btn-ercms-primary" onClick={() => setShowJoin(true)}>
@@ -137,7 +139,7 @@ export default function MyEqubsPage() {
         </button>
       </div>
 
-      {isLoading && <LoadingSpinner message="Loading your memberships…" />}
+      {isLoading && <LoadingSpinner message="Loading your membershipsâ€¦" />}
       {error && <ErrorMessage error={error} />}
 
       {!isLoading && !error && (

@@ -1,14 +1,16 @@
-import React from 'react';
+﻿import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 
 export default function AuditorDashboard() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   return (
     <div>
       <div className="ercms-page-header">
-        <h1>Auditor Dashboard</h1>
-        <p className="text-muted mb-0">Welcome, {user?.first_name}. Review financial records and audit logs.</p>
+        <h1>{t('dashboard.auditorTitle')}</h1>
+        <p className="text-muted mb-0">{t('dashboard.welcome', { name: user?.first_name })}</p>
       </div>
 
       <div className="row g-3 mb-4">

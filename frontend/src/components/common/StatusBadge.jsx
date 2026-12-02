@@ -3,6 +3,7 @@ import React from 'react';
 /** Maps status strings to Bootstrap colour classes */
 const STATUS_COLOURS = {
   // Generic
+  draft: 'secondary',
   active: 'success',
   inactive: 'secondary',
   pending: 'warning',
@@ -11,16 +12,18 @@ const STATUS_COLOURS = {
   // Contribution / Payment
   verified: 'success',
   submitted: 'info',
+  outstanding: 'danger',
   // Payout
   processed: 'success',
   scheduled: 'primary',
-  // Membership
+  // Equb / Membership
   suspended: 'warning',
   exited: 'secondary',
-  // Meeting
   completed: 'success',
   cancelled: 'danger',
+  // Meeting
   upcoming: 'info',
+  skipped: 'secondary',
 };
 
 /**

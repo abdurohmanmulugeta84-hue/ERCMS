@@ -4,8 +4,12 @@ Custom user model for the Equb Rotation & Contribution Management System.
 Extends Django's AbstractUser to add a role field and contact information.
 All authentication is delegated to Django's built-in facilities.
 """
+import uuid
+from datetime import timedelta
+
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 
@@ -100,3 +104,72 @@ class CustomUser(AbstractUser):
 
     # Staff roles that require Administrator approval before activation
     ROLES_REQUIRING_APPROVAL = {Role.ORGANIZER, Role.TREASURER, Role.AUDITOR}
+
+
+# ---------------------------------------------------------------------------
+# Password Reset OTP
+# ---------------------------------------------------------------------------
+_OTP_EXPIRY_MINUTES = 10
+
+
+def _otp_expiry():
+    return timezone.now() + timedelta(minutes=_OTP_EXPIRY_MINUTES)
+
+
+def _generate_otp():
+    """Return a 6-digit zero-padded numeric OTP string."""
+    import random
+    return f"{random.randint(0, 999999):06d}"
+
+
+class PasswordResetToken(models.Model):
+    """
+    A single-use, time-limited 6-digit OTP for password reset.
+
+    Flow:
+      1. POST /api/auth/forgot-password/ with {username}
+           → backend finds user, returns masked email, sends 6-digit OTP.
+      2. POST /api/auth/verify-otp/ with {username, otp}
+           → validates OTP, returns a one-time session_token (UUID) if correct.
+      3. POST /api/auth/reset-password/ with {session_token, new_password}
+           → sets the new password, invalidates the token.
+
+    OTPs expire after 10 minutes and can only be used once.
+    The `token` UUID field is used as the session_token in step 3.
+    """
+
+    user = models.ForeignKey(
+        "accounts.CustomUser",
+        on_delete=models.CASCADE,
+        related_name="password_reset_tokens",
+    )
+    # The 6-digit OTP the user must enter
+    otp = models.CharField(max_length=6, default=_generate_otp)
+    # One-time session token returned after OTP is verified (used in step 3)
+    token = models.UUIDField(
+        default=uuid.uuid4,
+        unique=True,
+        editable=False,
+        db_index=True,
+    )
+    otp_verified = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(default=_otp_expiry)
+    is_used = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = _("password reset token")
+        verbose_name_plural = _("password reset tokens")
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        status = "used" if self.is_used else ("expired" if self.is_expired else "valid")
+        return f"OTP for {self.user.username} [{status}]"
+
+    @property
+    def is_expired(self):
+        return timezone.now() > self.expires_at
+
+    @property
+    def is_valid(self):
+        return not self.is_used and not self.is_expired

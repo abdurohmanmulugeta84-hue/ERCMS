@@ -1,4 +1,5 @@
-import React from 'react';
+﻿import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useFetch } from '../../hooks/useFetch';
@@ -6,14 +7,15 @@ import { listContributions } from '../../api/contributionsApi';
 import { listPayouts } from '../../api/payoutsApi';
 
 export default function TreasurerDashboard() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { data: contributions } = useFetch(listContributions, []);
   const { data: payouts }       = useFetch(listPayouts, []);
 
-  const pendingContribs  = contributions ? contributions.filter(c => c.status === 'submitted').length  : '—';
-  const verifiedContribs = contributions ? contributions.filter(c => c.status === 'verified').length   : '—';
-  const processedPayouts = payouts ? payouts.filter(p => p.status === 'processed').length : '—';
-  const scheduledPayouts = payouts ? payouts.filter(p => p.status === 'scheduled').length : '—';
+  const pendingContribs  = contributions ? contributions.filter(c => c.status === 'submitted').length  : 'â€”';
+  const verifiedContribs = contributions ? contributions.filter(c => c.status === 'verified').length   : 'â€”';
+  const processedPayouts = payouts ? payouts.filter(p => p.status === 'processed').length : 'â€”';
+  const scheduledPayouts = payouts ? payouts.filter(p => p.status === 'scheduled').length : 'â€”';
 
   const stats = [
     { icon: 'bi-hourglass-split',    label: 'Pending Verification', value: pendingContribs,  colour: 'warning',   to: '/contributions' },
@@ -25,8 +27,8 @@ export default function TreasurerDashboard() {
   return (
     <div>
       <div className="ercms-page-header">
-        <h1>Treasurer Dashboard</h1>
-        <p className="text-muted mb-0">Welcome, {user?.first_name}. Track contributions and process payouts.</p>
+        <h1>{t('dashboard.treasurerTitle')}</h1>
+        <p className="text-muted mb-0">{t('dashboard.welcome', { name: user?.first_name })}</p>
       </div>
 
       <div className="row g-3 mb-4">

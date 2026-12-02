@@ -146,7 +146,12 @@ class EqubWriteSerializer(serializers.ModelSerializer):
 
 
 class EqubStatusUpdateSerializer(serializers.ModelSerializer):
-    """Lightweight serializer for status-only updates (activate, suspend, etc.)."""
+    """
+    Status-only update.
+    - Admin: can change any status including reactivating completed/cancelled.
+    - Organizer: cannot change completed or cancelled Equbs.
+    The actor context is passed from the view.
+    """
 
     class Meta:
         model = Equb
@@ -157,10 +162,14 @@ class EqubStatusUpdateSerializer(serializers.ModelSerializer):
         if instance is None:
             return value
 
-        current = instance.status
-        locked = {EqubStatus.COMPLETED, EqubStatus.CANCELLED}
-        if current in locked:
+        current   = instance.status
+        locked    = {EqubStatus.COMPLETED, EqubStatus.CANCELLED}
+        is_admin  = self.context.get("is_admin", False)
+
+        # Organizers cannot unlock a completed or cancelled Equb
+        if current in locked and not is_admin:
             raise serializers.ValidationError(
-                f"Cannot change status of a {instance.get_status_display()} Equb."
+                f"Organizers cannot change the status of a {instance.get_status_display()} Equb. "
+                f"Only Administrators can reactivate completed or cancelled groups."
             )
         return value

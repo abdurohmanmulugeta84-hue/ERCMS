@@ -1,7 +1,8 @@
-/**
- * MyRotationPage — Member view of their rotation positions.
+﻿/**
+ * MyRotationPage â€” Member view of their rotation positions.
  */
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useFetch } from '../../hooks/useFetch';
 import { getMyRotationEntries } from '../../api/rotationsApi';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
@@ -9,16 +10,17 @@ import ErrorMessage from '../../components/common/ErrorMessage';
 import StatusBadge from '../../components/common/StatusBadge';
 
 export default function MyRotationPage() {
+  const { t } = useTranslation();
   const { data: entries, isLoading, error } = useFetch(getMyRotationEntries, []);
 
   return (
     <div>
       <div className="ercms-page-header">
-        <h1>My Rotation Schedule</h1>
+        <h1>{t('rotations.myTitle')}</h1>
         <p className="text-muted mb-0">Your assigned positions in Equb rotation schedules.</p>
       </div>
 
-      {isLoading && <LoadingSpinner message="Loading rotation entries…" />}
+      {isLoading && <LoadingSpinner message="Loading rotation entriesâ€¦" />}
       {error && <ErrorMessage error={error} />}
 
       {!isLoading && !error && (
@@ -55,7 +57,7 @@ export default function MyRotationPage() {
                     </div>
                     <dl className="row small mb-0 mt-2">
                       <dt className="col-5 text-muted">Expected date</dt>
-                      <dd className="col-7">{entry.expected_payout_date || '—'}</dd>
+                      <dd className="col-7">{entry.expected_payout_date || 'â€”'}</dd>
                       {entry.notes && (
                         <>
                           <dt className="col-5 text-muted">Notes</dt>

@@ -1,8 +1,9 @@
-/**
- * WithdrawalsPage — Organizer / Admin view.
+﻿/**
+ * WithdrawalsPage â€” Organizer / Admin view.
  * Lists all withdrawal requests with approve/reject modal.
  */
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useFetch } from '../../hooks/useFetch';
 import { listWithdrawals, reviewWithdrawal } from '../../api/withdrawalsApi';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
@@ -66,7 +67,7 @@ function ReviewModal({ request, onDone, onClose }) {
                   </label>
                   <textarea id="wr_note" className="form-control" rows={2}
                     value={note} onChange={e => setNote(e.target.value)}
-                    disabled={saving} placeholder="Reason for decision…" />
+                    disabled={saving} placeholder="Reason for decisionâ€¦" />
                 </div>
               </div>
               <div className="modal-footer">
@@ -74,7 +75,7 @@ function ReviewModal({ request, onDone, onClose }) {
                 <button type="submit"
                   className={`btn btn-${action === 'approve' ? 'success' : 'danger'}`}
                   disabled={saving}>
-                  {saving ? <><span className="spinner-border spinner-border-sm me-2" />Processing…</>
+                  {saving ? <><span className="spinner-border spinner-border-sm me-2" />Processingâ€¦</>
                     : action === 'approve' ? 'Approve' : 'Reject'}
                 </button>
               </div>
@@ -87,6 +88,7 @@ function ReviewModal({ request, onDone, onClose }) {
 }
 
 export default function WithdrawalsPage() {
+  const { t } = useTranslation();
   const [statusFilter, setStatusFilter] = useState('pending');
   const [reviewTarget, setReviewTarget] = useState(null);
 
@@ -100,7 +102,7 @@ export default function WithdrawalsPage() {
   return (
     <div>
       <div className="ercms-page-header">
-        <h1>Withdrawal Requests</h1>
+        <h1>{t('withdrawals.title')}</h1>
         <p className="text-muted mb-0">Review member requests to withdraw from Equb groups.</p>
       </div>
 
@@ -117,7 +119,7 @@ export default function WithdrawalsPage() {
         ))}
       </div>
 
-      {isLoading && <LoadingSpinner message="Loading requests…" />}
+      {isLoading && <LoadingSpinner message="Loading requestsâ€¦" />}
       {error && <ErrorMessage error={error} />}
 
       {!isLoading && !error && (

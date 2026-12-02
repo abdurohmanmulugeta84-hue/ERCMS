@@ -49,6 +49,19 @@ class WithdrawalListCreateView(APIView):
         )
         if ser.is_valid():
             req = ser.save()
+            # Notify the Equb organizer about the new withdrawal request
+            send_notification(
+                recipient=req.membership.equb.organizer,
+                notification_type=NotificationType.GENERAL,
+                title=f"Withdrawal Request: {req.membership.equb.name}",
+                message=(
+                    f"{req.membership.user.get_full_name() or req.membership.user.username} "
+                    f"has submitted a withdrawal request from '{req.membership.equb.name}'.\n"
+                    f"Reason: {req.reason}"
+                ),
+                related_object_type="WithdrawalRequest",
+                related_object_id=req.pk,
+            )
             write_audit_log(actor=request.user, action="withdrawal_requested",
                             model_name="WithdrawalRequest", object_id=str(req.pk),
                             detail={"equb": req.membership.equb.name})

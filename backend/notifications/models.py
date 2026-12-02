@@ -13,6 +13,7 @@ from django.utils.translation import gettext_lazy as _
 class NotificationType(models.TextChoices):
     MEMBERSHIP_APPROVED   = "membership_approved",   _("Membership Approved")
     MEMBERSHIP_REJECTED   = "membership_rejected",   _("Membership Rejected")
+    MEMBERSHIP_SUSPENDED  = "membership_suspended",  _("Membership Suspended")
     CONTRIBUTION_VERIFIED = "contribution_verified", _("Contribution Verified")
     CONTRIBUTION_REJECTED = "contribution_rejected", _("Contribution Rejected")
     PAYOUT_PROCESSED      = "payout_processed",      _("Payout Processed")
@@ -20,6 +21,7 @@ class NotificationType(models.TextChoices):
     WITHDRAWAL_REJECTED   = "withdrawal_rejected",   _("Withdrawal Rejected")
     MEETING_SCHEDULED     = "meeting_scheduled",     _("Meeting Scheduled")
     MEETING_CANCELLED     = "meeting_cancelled",     _("Meeting Cancelled")
+    ACCOUNT_ACTIVATED     = "account_activated",     _("Account Activated")
     GENERAL               = "general",               _("General")
 
 

@@ -1,15 +1,17 @@
-/**
- * PayoutsPage — Treasurer / Admin view.
+﻿/**
+ * PayoutsPage – Treasurer / Admin view.
  *
  * Two tabs:
- *   History — all payouts with filter by status / equb
- *   Process — form to process a payout for a rotation entry
+ *   History – all payouts with status filter + "Send via Chapa" action
+ *   Process – form to process a payout for a rotation entry
  */
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useFetch } from '../../hooks/useFetch';
 import { listPayouts, processPayout, cancelPayout } from '../../api/payoutsApi';
 import { listSchedules, getSchedule } from '../../api/rotationsApi';
 import { listEqubs } from '../../api/equbsApi';
+import { initiateChapaTransfer, listChapaBanks } from '../../api/paymentsApi';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -23,8 +25,125 @@ const PAYOUT_METHODS = [
   { value: 'other',         label: 'Other' },
 ];
 
+// ── Chapa Transfer Modal ──────────────────────────────────────────────────────
+function ChapaTransferModal({ payout, onClose, onSent }) {
+  const { t } = useTranslation();
+  const [banks, setBanks]           = useState([]);
+  const [loadingBanks, setLB]       = useState(true);
+  const [bankCode, setBankCode]     = useState('');
+  const [accountNumber, setAccount] = useState('');
+  const [loading, setLoading]       = useState(false);
+  const [error, setError]           = useState(null);
+  const [success, setSuccess]       = useState(null);
+
+  useEffect(() => {
+    setLB(true);
+    listChapaBanks()
+      .then(resp => setBanks(resp?.data || []))
+      .catch(() => setBanks([]))
+      .finally(() => setLB(false));
+  }, []);
+
+  const handleSend = async () => {
+    if (!bankCode || !accountNumber.trim()) {
+      setError(t('payment.bankAndAccountRequired'));
+      return;
+    }
+    setLoading(true); setError(null);
+    try {
+      const result = await initiateChapaTransfer({
+        payout_id: payout.id,
+        account_number: accountNumber.trim(),
+        bank_code: bankCode,
+      });
+      setSuccess(result.reference || t('payment.transferInitiated'));
+      onSent();
+    } catch (err) {
+      setError(err?.response?.data?.detail || t('payment.transferError'));
+    } finally { setLoading(false); }
+  };
+
+  return (
+    <div className="modal show d-block" tabIndex="-1" style={{ background: 'rgba(0,0,0,0.5)' }}>
+      <div className="modal-dialog modal-dialog-centered">
+        <div className="modal-content">
+          <div className="modal-header">
+            <h5 className="modal-title">{t('payment.chapaDisbursement')}</h5>
+            <button type="button" className="btn-close" onClick={onClose} />
+          </div>
+          <div className="modal-body">
+            <div className="alert alert-secondary py-2 mb-3">
+              <div className="small text-muted">{t('payment.ref')}</div>
+              <div className="font-monospace fw-semibold">{payout.payout_reference}</div>
+              <div className="mt-1">
+                <span className="fw-bold fs-5">ETB {Number(payout.amount).toLocaleString()}</span>
+                <span className="text-muted ms-2 small">— {payout.recipient_name}</span>
+              </div>
+            </div>
+
+            {success ? (
+              <div className="text-center py-3">
+                <i className="bi bi-check-circle-fill text-success" style={{ fontSize: '2.5rem' }} />
+                <p className="mt-2 fw-semibold">{t('payment.transferInitiated')}</p>
+                <p className="text-muted small font-monospace">{success}</p>
+                <button className="btn btn-ercms-primary mt-2" onClick={onClose}>{t('common.close')}</button>
+              </div>
+            ) : (
+              <>
+                {error && <div className="alert alert-danger py-2 small">{error}</div>}
+                <div className="mb-3">
+                  <label className="form-label fw-semibold">
+                    {t('payment.bank')} <span className="text-danger">*</span>
+                  </label>
+                  {loadingBanks ? (
+                    <div className="text-muted small"><span className="spinner-border spinner-border-sm me-1" />{t('common.loading')}</div>
+                  ) : banks.length > 0 ? (
+                    <select className="form-select" value={bankCode}
+                      onChange={e => setBankCode(e.target.value)} disabled={loading}>
+                      <option value="">— {t('payment.selectBank')} —</option>
+                      {banks.map(b => (
+                        <option key={b.id || b.bank_code} value={b.bank_code}>{b.name}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input type="text" className="form-control"
+                      value={bankCode} onChange={e => setBankCode(e.target.value)}
+                      placeholder={t('payment.bankCodePlaceholder')} disabled={loading} />
+                  )}
+                </div>
+                <div className="mb-3">
+                  <label className="form-label fw-semibold">
+                    {t('payment.accountNumber')} <span className="text-danger">*</span>
+                  </label>
+                  <input type="text" className="form-control"
+                    value={accountNumber} onChange={e => setAccount(e.target.value)}
+                    placeholder={t('payment.accountNumberPlaceholder')} disabled={loading} />
+                </div>
+                <div className="alert alert-info py-2 small">
+                  <i className="bi bi-info-circle me-1" />{t('payment.chapaTransferInfo')}
+                </div>
+              </>
+            )}
+          </div>
+          {!success && (
+            <div className="modal-footer">
+              <button className="btn btn-secondary" onClick={onClose} disabled={loading}>{t('common.cancel')}</button>
+              <button className="btn btn-ercms-primary" onClick={handleSend} disabled={loading || !bankCode || !accountNumber}>
+                {loading
+                  ? <><span className="spinner-border spinner-border-sm me-2" />{t('payment.processing')}</>
+                  : t('payment.sendViaChapa')}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Process Payout form ───────────────────────────────────────────────────────
 function ProcessPayoutForm({ equbs, onSaved }) {
+  const { t } = useTranslation();
   const [equbId, setEqubId]       = useState('');
   const [schedules, setSchedules] = useState([]);
   const [schedId, setSchedId]     = useState('');
@@ -63,16 +182,13 @@ function ProcessPayoutForm({ equbs, onSaved }) {
       e => e.status !== 'completed' && e.status !== 'skipped' && !e.has_payout
     );
     setEntries(eligible);
-    // Prefill amount from equb
     const equb = equbs?.find(e => String(e.id) === equbId);
     if (equb) setForm(p => ({ ...p, amount: equb.contribution_amount }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setSaving(true);
-    setError(null);
-    setSuccess(null);
+    setSaving(true); setError(null); setSuccess(null);
     try {
       const result = await processPayout({
         rotation_entry: Number(form.rotation_entry),
@@ -81,77 +197,64 @@ function ProcessPayoutForm({ equbs, onSaved }) {
         ...(form.gateway_reference ? { gateway_reference: form.gateway_reference } : {}),
         ...(form.notes ? { notes: form.notes } : {}),
       });
-      setSuccess(`Payout ${result.payout_reference} processed for ${result.recipient_name}.`);
+      setSuccess(`${t('payouts.processSuccess')} ${result.payout_reference} — ${result.recipient_name}`);
       setForm({ rotation_entry: '', amount: '', method: 'cash', gateway_reference: '', notes: '' });
-      // Refresh entries
       if (schedId) handleSchedChange(schedId);
       onSaved();
     } catch (err) {
-      setError(err?.response?.data || 'Failed to process payout.');
-    } finally {
-      setSaving(false);
-    }
+      setError(err?.response?.data || t('payouts.processError'));
+    } finally { setSaving(false); }
   };
 
   return (
     <div className="card border-0 shadow-sm">
-      <div className="card-header bg-white fw-semibold">Process a Payout</div>
+      <div className="card-header bg-white fw-semibold">{t('payouts.processTab')}</div>
       <div className="card-body">
         {success && (
-          <div className="alert alert-success d-flex align-items-center gap-2" role="status">
-            <i className="bi bi-check-circle-fill" aria-hidden="true" />{success}
+          <div className="alert alert-success d-flex align-items-center gap-2">
+            <i className="bi bi-check-circle-fill" />{success}
           </div>
         )}
         <ErrorMessage error={error} onDismiss={() => setError(null)} />
         <form onSubmit={handleSubmit} noValidate>
           <div className="row g-3">
-            {/* Equb */}
             <div className="col-md-4">
-              <label className="form-label fw-semibold">Equb Group <span className="text-danger">*</span></label>
+              <label className="form-label fw-semibold">{t('equbs.title')} <span className="text-danger">*</span></label>
               <select className="form-select" value={equbId}
                 onChange={e => handleEqubChange(e.target.value)} disabled={saving}>
-                <option value="">— Select Equb —</option>
+                <option value="">— {t('contributions.selectEqub')} —</option>
                 {(equbs || []).filter(e => e.status === 'active').map(e => (
                   <option key={e.id} value={e.id}>{e.name}</option>
                 ))}
               </select>
             </div>
-            {/* Schedule */}
             <div className="col-md-4">
-              <label className="form-label fw-semibold">Rotation Schedule <span className="text-danger">*</span></label>
+              <label className="form-label fw-semibold">{t('rotations.title')} <span className="text-danger">*</span></label>
               <select className="form-select" value={schedId}
                 onChange={e => handleSchedChange(e.target.value)} disabled={saving || !equbId}>
-                <option value="">— Select Schedule —</option>
+                <option value="">— {t('payouts.selectSchedule')} —</option>
                 {loadingSched
-                  ? <option disabled>Loading…</option>
-                  : schedules.map(s => (
-                    <option key={s.id} value={s.id}>{s.title}</option>
-                  ))}
+                  ? <option disabled>{t('common.loading')}</option>
+                  : schedules.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
               </select>
             </div>
-            {/* Entry */}
             <div className="col-md-4">
-              <label className="form-label fw-semibold">Rotation Position <span className="text-danger">*</span></label>
+              <label className="form-label fw-semibold">{t('rotations.totalPositions')} <span className="text-danger">*</span></label>
               <select name="rotation_entry" className="form-select" value={form.rotation_entry}
                 onChange={set} disabled={saving || !schedId} required>
-                <option value="">— Select position —</option>
+                <option value="">— {t('payouts.selectPosition')} —</option>
                 {entries.map(e => (
-                  <option key={e.id} value={e.id}>
-                    #{e.position} — {e.member_name}
-                  </option>
+                  <option key={e.id} value={e.id}>#{e.position} — {e.member_name}</option>
                 ))}
               </select>
             </div>
-            {/* Amount */}
             <div className="col-md-3">
-              <label className="form-label fw-semibold">Amount (ETB) <span className="text-danger">*</span></label>
+              <label className="form-label fw-semibold">{t('contributions.amount')} <span className="text-danger">*</span></label>
               <input name="amount" type="number" min="1" step="0.01"
-                className="form-control" value={form.amount}
-                onChange={set} disabled={saving} required />
+                className="form-control" value={form.amount} onChange={set} disabled={saving} required />
             </div>
-            {/* Method */}
             <div className="col-md-3">
-              <label className="form-label fw-semibold">Payment Method</label>
+              <label className="form-label fw-semibold">{t('payouts.method')}</label>
               <select name="method" className="form-select" value={form.method}
                 onChange={set} disabled={saving}>
                 {PAYOUT_METHODS.map(m => (
@@ -159,18 +262,16 @@ function ProcessPayoutForm({ equbs, onSaved }) {
                 ))}
               </select>
             </div>
-            {/* Gateway ref */}
             {['mpesa', 'chapa', 'bank_transfer'].includes(form.method) && (
               <div className="col-md-6">
-                <label className="form-label fw-semibold">Transaction Reference</label>
+                <label className="form-label fw-semibold">{t('payouts.gatewayRef')}</label>
                 <input name="gateway_reference" type="text" className="form-control"
                   value={form.gateway_reference} onChange={set} disabled={saving}
-                  placeholder="Provider transaction ID" />
+                  placeholder={t('payouts.gatewayRefPlaceholder')} />
               </div>
             )}
-            {/* Notes */}
             <div className="col-12">
-              <label className="form-label fw-semibold">Notes</label>
+              <label className="form-label fw-semibold">{t('contributions.notes')}</label>
               <input name="notes" type="text" className="form-control"
                 value={form.notes} onChange={set} disabled={saving} />
             </div>
@@ -178,8 +279,8 @@ function ProcessPayoutForm({ equbs, onSaved }) {
           <button type="submit" className="btn btn-ercms-primary mt-3"
             disabled={saving || !form.rotation_entry || !form.amount}>
             {saving
-              ? <><span className="spinner-border spinner-border-sm me-2" />Processing…</>
-              : 'Process Payout'}
+              ? <><span className="spinner-border spinner-border-sm me-2" />{t('payouts.processing')}</>
+              : t('payouts.processBtn')}
           </button>
         </form>
       </div>
@@ -189,11 +290,13 @@ function ProcessPayoutForm({ equbs, onSaved }) {
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 export default function PayoutsPage() {
-  const [tab, setTab]               = useState('history');
+  const { t } = useTranslation();
+  const [tab, setTab]                   = useState('history');
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelling, setCancelling]     = useState(false);
   const [cancelError, setCancelError]   = useState(null);
   const [statusFilter, setStatusFilter] = useState('all');
+  const [chapaTarget, setChapaTarget]   = useState(null);
 
   const { data: payouts, isLoading, error, refetch } = useFetch(listPayouts, []);
   const { data: equbs } = useFetch(listEqubs, []);
@@ -203,35 +306,32 @@ export default function PayoutsPage() {
   );
 
   const handleCancel = async () => {
-    setCancelling(true);
-    setCancelError(null);
+    setCancelling(true); setCancelError(null);
     try {
       await cancelPayout(cancelTarget.id, {});
       await refetch();
       setCancelTarget(null);
     } catch (err) {
-      setCancelError(err?.response?.data?.non_field_errors?.[0] || 'Failed to cancel payout.');
-    } finally {
-      setCancelling(false);
-    }
+      setCancelError(err?.response?.data?.non_field_errors?.[0] || t('payouts.cancelError'));
+    } finally { setCancelling(false); }
   };
 
   return (
     <div>
       <div className="ercms-page-header">
-        <h1>Payouts</h1>
-        <p className="text-muted mb-0">Process and track Equb payout distributions.</p>
+        <h1>{t('payouts.title')}</h1>
+        <p className="text-muted mb-0">{t('payouts.subtitle')}</p>
       </div>
 
       <ul className="nav nav-tabs mb-3" role="tablist">
         {[
-          { key: 'history', label: 'Payout History' },
-          { key: 'process', label: 'Process New Payout' },
-        ].map(t => (
-          <li className="nav-item" key={t.key} role="presentation">
-            <button className={`nav-link ${tab === t.key ? 'active' : ''}`}
-              onClick={() => setTab(t.key)} role="tab">
-              {t.label}
+          { key: 'history', label: t('payouts.historyTab') },
+          { key: 'process', label: t('payouts.processTab') },
+        ].map(item => (
+          <li className="nav-item" key={item.key}>
+            <button className={`nav-link ${tab === item.key ? 'active' : ''}`}
+              onClick={() => setTab(item.key)}>
+              {item.label}
             </button>
           </li>
         ))}
@@ -241,23 +341,24 @@ export default function PayoutsPage() {
         <>
           {cancelError && <ErrorMessage error={cancelError} onDismiss={() => setCancelError(null)} />}
           <div className="mb-3 d-flex gap-2 align-items-center flex-wrap">
-            <span className="fw-semibold small text-muted me-1">Filter:</span>
+            <span className="fw-semibold small text-muted me-1">{t('common.filter')}:</span>
             {['all', 'scheduled', 'processed', 'cancelled'].map(s => (
               <button key={s}
                 className={`btn btn-sm ${statusFilter === s ? 'btn-dark' : 'btn-outline-secondary'}`}
                 onClick={() => setStatusFilter(s)}>
-                {s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
+                {s === 'all' ? t('common.all') : t(`payouts.${s}`)}
               </button>
             ))}
           </div>
-          {isLoading && <LoadingSpinner message="Loading payouts…" />}
+
+          {isLoading && <LoadingSpinner message={t('payouts.loading')} />}
           {error && <ErrorMessage error={error} />}
           {!isLoading && !error && (
             displayed.length === 0 ? (
               <div className="card border-0 shadow-sm">
                 <div className="card-body text-center py-5">
-                  <i className="bi bi-wallet2 text-muted" style={{ fontSize: '2.5rem' }} aria-hidden="true" />
-                  <p className="text-muted mt-2 mb-0">No payouts found.</p>
+                  <i className="bi bi-wallet2 text-muted" style={{ fontSize: '2.5rem' }} />
+                  <p className="text-muted mt-2 mb-0">{t('payouts.noPayouts')}</p>
                 </div>
               </div>
             ) : (
@@ -266,14 +367,14 @@ export default function PayoutsPage() {
                   <table className="table table-hover align-middle mb-0">
                     <thead className="table-light">
                       <tr>
-                        <th>Reference</th>
-                        <th>Equb</th>
-                        <th>Recipient</th>
-                        <th>Position</th>
-                        <th>Amount (ETB)</th>
-                        <th>Method</th>
-                        <th>Status</th>
-                        <th>Processed</th>
+                        <th>{t('payouts.reference')}</th>
+                        <th>{t('equbs.title')}</th>
+                        <th>{t('payouts.recipient')}</th>
+                        <th>{t('payouts.position')}</th>
+                        <th>{t('contributions.amount')}</th>
+                        <th>{t('payouts.method')}</th>
+                        <th>{t('common.status')}</th>
+                        <th>{t('payouts.processedDate')}</th>
                         <th></th>
                       </tr>
                     </thead>
@@ -291,12 +392,22 @@ export default function PayoutsPage() {
                             {p.processed_at ? new Date(p.processed_at).toLocaleDateString() : '—'}
                           </td>
                           <td>
-                            {p.status === 'scheduled' && (
-                              <button className="btn btn-sm btn-outline-warning"
-                                onClick={() => setCancelTarget(p)}>
-                                Cancel
-                              </button>
-                            )}
+                            <div className="d-flex gap-1 flex-wrap">
+                              {p.status === 'scheduled' && (
+                                <button className="btn btn-sm btn-outline-warning"
+                                  onClick={() => setCancelTarget(p)}>
+                                  {t('payouts.cancel')}
+                                </button>
+                              )}
+                              {p.status === 'processed' && (
+                                <button className="btn btn-sm btn-outline-success"
+                                  onClick={() => setChapaTarget(p)}
+                                  title={t('payment.sendViaChapa')}>
+                                  <i className="bi bi-send me-1" />
+                                  {t('payment.sendViaChapa')}
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -313,14 +424,22 @@ export default function PayoutsPage() {
 
       <ConfirmDialog
         show={!!cancelTarget}
-        title="Cancel Payout"
-        message={`Cancel payout ${cancelTarget?.payout_reference} for ${cancelTarget?.recipient_name}?`}
-        confirmLabel="Cancel Payout"
+        title={t('payouts.cancelPayout')}
+        message={`${t('payouts.cancelConfirm')} ${cancelTarget?.payout_reference} ${t('common.for')} ${cancelTarget?.recipient_name}?`}
+        confirmLabel={t('payouts.cancel')}
         confirmStyle="warning"
         isLoading={cancelling}
         onConfirm={handleCancel}
         onCancel={() => setCancelTarget(null)}
       />
+
+      {chapaTarget && (
+        <ChapaTransferModal
+          payout={chapaTarget}
+          onClose={() => setChapaTarget(null)}
+          onSent={() => { refetch(); }}
+        />
+      )}
     </div>
   );
 }

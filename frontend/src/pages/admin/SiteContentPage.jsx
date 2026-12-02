@@ -1,5 +1,5 @@
-/**
- * SiteContentPage — Admin only.
+﻿/**
+ * SiteContentPage â€” Admin only.
  *
  * Lets the administrator customize the public landing page:
  *   - Logo (upload image from filesystem, OR choose emoji/icon as fallback)
@@ -14,6 +14,7 @@
  * Text/color settings save via PATCH /api/reports/site-settings/.
  */
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSiteSettings } from '../../hooks/useSiteSettings';
 import { updateSiteSettings, uploadSiteLogo, removeSiteLogo } from '../../api/settingsApi';
 import ErrorMessage from '../../components/common/ErrorMessage';
@@ -46,12 +47,17 @@ function ColorField({ label, name, value, onChange }) {
 }
 
 export default function SiteContentPage() {
+  const { t } = useTranslation();
   const { settings, refresh } = useSiteSettings();
   const [form, setForm]       = useState(null);
   const [saving, setSaving]   = useState(false);
   const [error, setError]     = useState(null);
   const [success, setSuccess] = useState(false);
   const [activeTab, setActiveTab] = useState('branding');
+
+  // savedRef holds a snapshot of the settings at the last successful save (or first load).
+  // Reset reverts to this, not to the live context which always equals the latest server data.
+  const savedRef = useRef(null);
 
   // Logo upload state
   const fileInputRef           = useRef(null);
@@ -62,12 +68,18 @@ export default function SiteContentPage() {
   const [logoSuccess, setLogoSuccess]   = useState(false);
   const [logoRemoving, setLogoRemoving] = useState(false);
 
-  // Initialise form from settings when they load
+  // Initialise form from settings when they first load.
+  // savedRef records this as the "last saved" baseline for Reset.
   useEffect(() => {
-    if (settings) setForm({ ...settings });
+    if (settings && !savedRef.current) {
+      // First load â€” set both form and the saved baseline
+      const snapshot = { ...settings };
+      savedRef.current = snapshot;
+      setForm(snapshot);
+    }
   }, [settings]);
 
-  if (!form) return <LoadingSpinner message="Loading settings…" />;
+  if (!form) return <LoadingSpinner message="Loading settingsâ€¦" />;
 
   const set = (e) => {
     const { name, value, type } = e.target;
@@ -76,7 +88,7 @@ export default function SiteContentPage() {
     setSuccess(false);
   };
 
-  // ── Logo file selection ──────────────────────────────────────────────────
+  // â”€â”€ Logo file selection â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -139,7 +151,9 @@ export default function SiteContentPage() {
     setSuccess(false);
     try {
       await updateSiteSettings(form);
-      await refresh(); // update context so changes reflect immediately everywhere
+      await refresh(); // update context + CSS variables everywhere
+      // Update the saved baseline so Reset now restores to THIS saved state
+      savedRef.current = { ...form };
       setSuccess(true);
     } catch (err) {
       setError(err?.response?.data || 'Failed to save settings.');
@@ -149,7 +163,10 @@ export default function SiteContentPage() {
   };
 
   const handleReset = () => {
-    if (settings) setForm({ ...settings });
+    // Revert to the last saved server state, not to the live context
+    if (savedRef.current) {
+      setForm({ ...savedRef.current });
+    }
     setError(null);
     setSuccess(false);
   };
@@ -165,7 +182,7 @@ export default function SiteContentPage() {
     <div>
       <div className="ercms-page-header d-flex justify-content-between align-items-start flex-wrap gap-2">
         <div>
-          <h1>Site Content Settings</h1>
+          <h1>{t('admin.siteContentTitle')}</h1>
           <p className="text-muted mb-0">Customize the public landing page, logo, colors, and text.</p>
         </div>
         <div className="d-flex gap-2">
@@ -174,7 +191,7 @@ export default function SiteContentPage() {
           </button>
           <button className="btn btn-ercms-primary" onClick={handleSave} disabled={saving}>
             {saving
-              ? <><span className="spinner-border spinner-border-sm me-2" />Saving…</>
+              ? <><span className="spinner-border spinner-border-sm me-2" />Savingâ€¦</>
               : <><i className="bi bi-check-circle me-1" />Save Changes</>}
           </button>
         </div>
@@ -182,11 +199,11 @@ export default function SiteContentPage() {
 
       {error   && <ErrorMessage error={error} onDismiss={() => setError(null)} />}
       {success && <div className="alert alert-success py-2 d-flex align-items-center gap-2" role="status">
-        <i className="bi bi-check-circle-fill" />Settings saved — changes are live on the homepage now.
+        <i className="bi bi-check-circle-fill" />Settings saved â€” changes are live on the homepage now.
       </div>}
 
       <div className="row g-3">
-        {/* ── Editor panel ── */}
+        {/* â”€â”€ Editor panel â”€â”€ */}
         <div className="col-12 col-lg-8">
           <div className="card border-0 shadow-sm">
             {/* Tabs */}
@@ -204,14 +221,14 @@ export default function SiteContentPage() {
             </div>
             <div className="card-body p-4">
 
-              {/* ── Logo & Branding ── */}
+              {/* â”€â”€ Logo & Branding â”€â”€ */}
               {activeTab === 'branding' && (
                 <div>
-                  {/* ── Logo Upload ── */}
+                  {/* â”€â”€ Logo Upload â”€â”€ */}
                   <div className="mb-4 p-4 rounded-3" style={{ background: '#f5f7fa', border: '1px dashed #dee2e6' }}>
                     <h6 className="fw-bold mb-1">Logo Image</h6>
                     <p className="text-muted small mb-3">
-                      Upload an image from your filesystem (PNG, JPG, SVG, GIF, WebP — max 2 MB).
+                      Upload an image from your filesystem (PNG, JPG, SVG, GIF, WebP â€” max 2 MB).
                       This overrides the emoji/icon fallback below.
                     </p>
 
@@ -258,7 +275,7 @@ export default function SiteContentPage() {
                         <button className="btn btn-ercms-primary" onClick={handleLogoUpload}
                           disabled={logoUploading}>
                           {logoUploading
-                            ? <><span className="spinner-border spinner-border-sm me-2" />Uploading…</>
+                            ? <><span className="spinner-border spinner-border-sm me-2" />Uploadingâ€¦</>
                             : <><i className="bi bi-cloud-upload me-1" />Upload Logo</>}
                         </button>
                       )}
@@ -276,17 +293,17 @@ export default function SiteContentPage() {
                     {logoSuccess && <div className="alert alert-success py-2 mt-2 mb-0 small"><i className="bi bi-check-circle me-1" />Logo uploaded and live.</div>}
                   </div>
 
-                  {/* ── Fallback: Emoji ── */}
+                  {/* â”€â”€ Fallback: Emoji â”€â”€ */}
                   <div className="mb-3">
                     <label className="form-label fw-semibold">
                       Logo Emoji <span className="text-muted fw-normal small">(used when no image is uploaded)</span>
                     </label>
                     <input name="logo_emoji" type="text" className="form-control" style={{ maxWidth: 120, fontSize: '1.5rem' }}
-                      value={form.logo_emoji} onChange={set} placeholder="🪙" />
+                      value={form.logo_emoji} onChange={set} placeholder="ðŸª™" />
                     <div className="form-text">A single emoji. Leave blank to use the Bootstrap icon below.</div>
                   </div>
 
-                  {/* ── Fallback: Icon ── */}
+                  {/* â”€â”€ Fallback: Icon â”€â”€ */}
                   <div className="mb-3">
                     <label className="form-label fw-semibold">
                       Logo Bootstrap Icon <span className="text-muted fw-normal small">(used when no image or emoji)</span>
@@ -307,7 +324,7 @@ export default function SiteContentPage() {
 
                   <hr />
 
-                  {/* ── Site name & footer ── */}
+                  {/* â”€â”€ Site name & footer â”€â”€ */}
                   <div className="mb-3">
                     <label className="form-label fw-semibold">Site Name</label>
                     <input name="site_name" type="text" className="form-control"
@@ -321,7 +338,7 @@ export default function SiteContentPage() {
                 </div>
               )}
 
-              {/* ── Hero Section ── */}
+              {/* â”€â”€ Hero Section â”€â”€ */}
               {activeTab === 'hero' && (
                 <div>
                   <div className="mb-3">
@@ -370,7 +387,7 @@ export default function SiteContentPage() {
                 </div>
               )}
 
-              {/* ── Colors ── */}
+              {/* â”€â”€ Colors â”€â”€ */}
               {activeTab === 'colors' && (
                 <div>
                   <p className="text-muted small mb-4">
@@ -383,7 +400,7 @@ export default function SiteContentPage() {
                 </div>
               )}
 
-              {/* ── Advanced ── */}
+              {/* â”€â”€ Advanced â”€â”€ */}
               {activeTab === 'advanced' && (
                 <div>
                   <div className="mb-3">
@@ -402,7 +419,7 @@ export default function SiteContentPage() {
           </div>
         </div>
 
-        {/* ── Live Preview panel ── */}
+        {/* â”€â”€ Live Preview panel â”€â”€ */}
         <div className="col-12 col-lg-4">
           <div className="card border-0 shadow-sm">
             <div className="card-header bg-white fw-semibold">
@@ -463,7 +480,7 @@ export default function SiteContentPage() {
                   fontSize: '0.85rem', fontWeight: 900, color: 'rgba(255,255,255,0.06)',
                   letterSpacing: '0.05em', marginBottom: '0.5rem',
                 }}>
-                  {form.watermark_1 || '—'}
+                  {form.watermark_1 || 'â€”'}
                 </div>
                 <div className="text-white small" style={{ fontSize: '0.7rem', opacity: 0.5 }}>
                   SVG 1 watermark (faded behind animation)

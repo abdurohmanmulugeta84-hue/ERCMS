@@ -35,16 +35,34 @@ const DEFAULT_SETTINGS = {
 export function SiteSettingsProvider({ children }) {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
 
+  // Apply colors to CSS custom properties so the entire app reflects them
+  const applyColors = (data) => {
+    if (!data) return;
+    const root = document.documentElement;
+    if (data.primary_color)      root.style.setProperty('--ercms-primary',      data.primary_color);
+    if (data.primary_dark_color) root.style.setProperty('--ercms-primary-dark', data.primary_dark_color);
+    if (data.accent_color)       root.style.setProperty('--ercms-accent',       data.accent_color);
+    // Homepage CSS variables (homepage.css uses --hp-primary / --hp-gold)
+    if (data.primary_color)      root.style.setProperty('--hp-primary',         data.primary_color);
+    if (data.accent_color)       root.style.setProperty('--hp-gold',            data.accent_color);
+  };
+
   useEffect(() => {
     getSiteSettings()
-      .then(data => setSettings({ ...DEFAULT_SETTINGS, ...data }))
+      .then(data => {
+        const merged = { ...DEFAULT_SETTINGS, ...data };
+        setSettings(merged);
+        applyColors(merged);
+      })
       .catch(() => setSettings(DEFAULT_SETTINGS));
   }, []);
 
   const refresh = useCallback(async () => {
     try {
       const data = await getSiteSettings();
-      setSettings({ ...DEFAULT_SETTINGS, ...data });
+      const merged = { ...DEFAULT_SETTINGS, ...data };
+      setSettings(merged);
+      applyColors(merged);
     } catch { /* keep current */ }
   }, []);
 

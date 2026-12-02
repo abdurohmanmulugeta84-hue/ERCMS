@@ -1,8 +1,9 @@
-/**
- * WithdrawalRequestPage — Member view.
+﻿/**
+ * WithdrawalRequestPage â€” Member view.
  * Submit new requests and track existing ones.
  */
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useFetch } from '../../hooks/useFetch';
 import { listWithdrawals, requestWithdrawal } from '../../api/withdrawalsApi';
 import { getMyMemberships } from '../../api/membershipsApi';
@@ -11,6 +12,7 @@ import ErrorMessage from '../../components/common/ErrorMessage';
 import StatusBadge from '../../components/common/StatusBadge';
 
 export default function WithdrawalRequestPage() {
+  const { t } = useTranslation();
   const [tab, setTab]     = useState('history');
   const [form, setForm]   = useState({ membership: '', reason: '' });
   const [saving, setSaving] = useState(false);
@@ -42,7 +44,7 @@ export default function WithdrawalRequestPage() {
   return (
     <div>
       <div className="ercms-page-header">
-        <h1>Withdrawal Requests</h1>
+        <h1>{t('withdrawals.myTitle')}</h1>
         <p className="text-muted mb-0">Request to withdraw from an Equb group.</p>
       </div>
 
@@ -82,7 +84,7 @@ export default function WithdrawalRequestPage() {
                           <td className="fw-semibold">{r.equb_name}</td>
                           <td className="text-muted small">{r.reason}</td>
                           <td><StatusBadge status={r.status} /></td>
-                          <td className="text-muted small">{r.review_note || '—'}</td>
+                          <td className="text-muted small">{r.review_note || 'â€”'}</td>
                           <td className="text-muted small">{new Date(r.created_at).toLocaleDateString()}</td>
                         </tr>
                       ))}
@@ -116,7 +118,7 @@ export default function WithdrawalRequestPage() {
                   <select id="wr_mem" className="form-select" value={form.membership}
                     onChange={e => setForm(p => ({ ...p, membership: e.target.value }))}
                     disabled={saving} required>
-                    <option value="">— Select Equb to withdraw from —</option>
+                    <option value="">â€” Select Equb to withdraw from â€”</option>
                     {activeMemberships.map(m => (
                       <option key={m.id} value={m.id}>{m.equb_name}</option>
                     ))}
@@ -128,7 +130,7 @@ export default function WithdrawalRequestPage() {
                   </label>
                   <textarea id="wr_reason" className="form-control" rows={3}
                     value={form.reason} onChange={e => setForm(p => ({ ...p, reason: e.target.value }))}
-                    disabled={saving} required placeholder="Please explain why you are requesting to withdraw…" />
+                    disabled={saving} required placeholder="Please explain why you are requesting to withdrawâ€¦" />
                 </div>
                 <div className="alert alert-warning small py-2 mb-3">
                   <i className="bi bi-exclamation-triangle me-1" />
@@ -136,7 +138,7 @@ export default function WithdrawalRequestPage() {
                 </div>
                 <button type="submit" className="btn btn-ercms-primary"
                   disabled={saving || !form.membership || !form.reason.trim()}>
-                  {saving ? <><span className="spinner-border spinner-border-sm me-2" />Submitting…</> : 'Submit Request'}
+                  {saving ? <><span className="spinner-border spinner-border-sm me-2" />Submittingâ€¦</> : 'Submit Request'}
                 </button>
               </form>
             )}

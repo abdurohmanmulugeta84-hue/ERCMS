@@ -118,3 +118,33 @@ class ChangePasswordSerializer(serializers.Serializer):
         if attrs["new_password"] != attrs["new_password_confirm"]:
             raise serializers.ValidationError({"new_password_confirm": "New passwords do not match."})
         return attrs
+
+
+class ForgotPasswordSerializer(serializers.Serializer):
+    """Accepts a username — backend sends OTP and returns masked email."""
+
+    username = serializers.CharField(required=True)
+
+
+class VerifyOtpSerializer(serializers.Serializer):
+    """Accepts username + 6-digit OTP — returns a session_token if correct."""
+
+    username = serializers.CharField(required=True)
+    otp = serializers.CharField(required=True, min_length=6, max_length=6)
+
+
+class ResetPasswordSerializer(serializers.Serializer):
+    """Accepts the session_token (UUID from verified OTP) + new password."""
+
+    session_token = serializers.UUIDField(required=True)
+    new_password = serializers.CharField(
+        write_only=True, required=True, validators=[validate_password]
+    )
+    new_password_confirm = serializers.CharField(write_only=True, required=True)
+
+    def validate(self, attrs):
+        if attrs["new_password"] != attrs["new_password_confirm"]:
+            raise serializers.ValidationError(
+                {"new_password_confirm": "Passwords do not match."}
+            )
+        return attrs

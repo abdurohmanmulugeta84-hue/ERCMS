@@ -1,4 +1,5 @@
-import React from 'react';
+﻿import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useFetch } from '../../hooks/useFetch';
@@ -8,16 +9,17 @@ import { getMyPayouts } from '../../api/payoutsApi';
 import { getMyRotationEntries } from '../../api/rotationsApi';
 
 export default function MemberDashboard() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { data: contributions } = useFetch(listContributions, []);
   const { data: memberships }   = useFetch(getMyMemberships, []);
   const { data: payouts }       = useFetch(getMyPayouts, []);
   const { data: rotationEntries } = useFetch(getMyRotationEntries, []);
 
-  const totalContribs    = contributions?.length ?? '—';
-  const verifiedContribs = contributions ? contributions.filter(c => c.status === 'verified').length : '—';
-  const activeEqubs      = memberships ? memberships.filter(m => m.status === 'approved').length : '—';
-  const totalPayouts     = payouts?.length ?? '—';
+  const totalContribs    = contributions?.length ?? 'â€”';
+  const verifiedContribs = contributions ? contributions.filter(c => c.status === 'verified').length : 'â€”';
+  const activeEqubs      = memberships ? memberships.filter(m => m.status === 'approved').length : 'â€”';
+  const totalPayouts     = payouts?.length ?? 'â€”';
   const myPosition       = rotationEntries?.length > 0
     ? rotationEntries.find(e => e.status === 'pending' || e.status === 'scheduled')?.position
     : null;
@@ -25,15 +27,15 @@ export default function MemberDashboard() {
   const stats = [
     { icon: 'bi-collection-fill', label: 'Active Equbs',      value: activeEqubs,       colour: 'success', to: '/my-equbs' },
     { icon: 'bi-cash-coin',       label: 'Contributions',      value: totalContribs,     colour: 'primary', to: '/my-contributions' },
-    { icon: 'bi-arrow-repeat',    label: 'Next Position',      value: myPosition ? `#${myPosition}` : '—', colour: 'info', to: '/my-rotation' },
+    { icon: 'bi-arrow-repeat',    label: 'Next Position',      value: myPosition ? `#${myPosition}` : 'â€”', colour: 'info', to: '/my-rotation' },
     { icon: 'bi-wallet2',         label: 'Payouts Received',   value: totalPayouts,      colour: 'warning', to: '/my-payouts' },
   ];
 
   return (
     <div>
       <div className="ercms-page-header">
-        <h1>My Dashboard</h1>
-        <p className="text-muted mb-0">Welcome, {user?.first_name}. Here is your Equb participation summary.</p>
+        <h1>{t('dashboard.memberTitle')}</h1>
+        <p className="text-muted mb-0">{t('dashboard.welcome', { name: user?.first_name })}</p>
       </div>
 
       <div className="row g-3 mb-4">

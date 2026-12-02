@@ -1,5 +1,5 @@
-/**
- * AdminUsersPage — System Administrator only.
+﻿/**
+ * AdminUsersPage â€” System Administrator only.
  *
  * Lists all users. Allows:
  *   - Activate / deactivate accounts
@@ -7,6 +7,7 @@
  *   - Filter by role and active status
  */
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
 import { useFetch } from '../../hooks/useFetch';
 import { listUsers, updateUser } from '../../api/authApi';
@@ -30,7 +31,7 @@ const ROLE_BADGE = {
   auditor:   'role-badge-auditor',
 };
 
-// ── Inline role editor ────────────────────────────────────────────────────────
+// â”€â”€ Inline role editor â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function RoleEditor({ user: u, onSaved, currentUser }) {
   const [editing, setEditing] = useState(false);
   const [role, setRole]     = useState(u.role);
@@ -90,8 +91,9 @@ function RoleEditor({ user: u, onSaved, currentUser }) {
   );
 }
 
-// ── Main page ─────────────────────────────────────────────────────────────────
+// â”€â”€ Main page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export default function AdminUsersPage() {
+  const { t } = useTranslation();
   const { user: currentUser } = useAuth();
   const [roleFilter, setRoleFilter]     = useState('all');
   const [activeFilter, setActiveFilter] = useState('all');
@@ -102,7 +104,7 @@ export default function AdminUsersPage() {
 
   const { data: users, isLoading, error, refetch } = useFetch(listUsers, []);
 
-  // ── Filters ──────────────────────────────────────────────────────────────
+  // â”€â”€ Filters â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const filtered = (users ?? []).filter(u => {
     if (roleFilter !== 'all' && u.role !== roleFilter) return false;
     if (activeFilter === 'active'   && !u.is_active) return false;
@@ -118,7 +120,7 @@ export default function AdminUsersPage() {
     return true;
   });
 
-  // ── Toggle active ──────────────────────────────────────────────────────
+  // â”€â”€ Toggle active â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const handleToggleActive = async () => {
     setToggling(true);
     setActionError(null);
@@ -139,7 +141,7 @@ export default function AdminUsersPage() {
     <div>
       <div className="ercms-page-header d-flex justify-content-between align-items-start">
         <div>
-          <h1>User Management</h1>
+          <h1>{t('admin.usersTitle')}</h1>
           <p className="text-muted mb-0">
             {users ? `${users.length} users total` : ''}
             {pendingCount > 0 && (
@@ -159,7 +161,7 @@ export default function AdminUsersPage() {
               <div className="input-group input-group-sm">
                 <span className="input-group-text" aria-hidden="true"><i className="bi bi-search" /></span>
                 <input
-                  type="search" className="form-control" placeholder="Search name, email, username…"
+                  type="search" className="form-control" placeholder="Search name, email, usernameâ€¦"
                   value={search} onChange={e => setSearch(e.target.value)}
                   aria-label="Search users"
                 />
@@ -187,7 +189,7 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
-      {isLoading && <LoadingSpinner message="Loading users…" />}
+      {isLoading && <LoadingSpinner message="Loading usersâ€¦" />}
       {error && <ErrorMessage error={error} />}
 
       {!isLoading && !error && (
@@ -214,7 +216,7 @@ export default function AdminUsersPage() {
                 <tbody>
                   {filtered.map(u => (
                     <tr key={u.id} className={!u.is_active ? 'table-warning' : ''}>
-                      <td className="fw-semibold">{u.full_name || '—'}</td>
+                      <td className="fw-semibold">{u.full_name || 'â€”'}</td>
                       <td className="text-muted small">{u.username}</td>
                       <td className="text-muted small">{u.email}</td>
                       <td>

@@ -1,9 +1,10 @@
-/**
- * MeetingsPage — Organizer / Admin view.
+﻿/**
+ * MeetingsPage â€” Organizer / Admin view.
  *
- * Views: list → create | detail (with attendance recorder)
+ * Views: list â†’ create | detail (with attendance recorder)
  */
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
 import { useFetch } from '../../hooks/useFetch';
 import {
@@ -22,7 +23,7 @@ const ATTENDANCE_STATUSES = [
   { value: 'excused', label: 'Excused' },
 ];
 
-// ── Attendance recorder panel ─────────────────────────────────────────────────
+// â”€â”€ Attendance recorder panel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function AttendanceRecorder({ meeting, onSaved }) {
   const [memberships, setMemberships] = useState(null);
   const [records, setRecords]   = useState({});   // { membershipId: { status, notes } }
@@ -71,14 +72,14 @@ function AttendanceRecorder({ meeting, onSaved }) {
     }
   };
 
-  if (!memberships) return <LoadingSpinner message="Loading members…" />;
+  if (!memberships) return <LoadingSpinner message="Loading membersâ€¦" />;
   if (memberships.length === 0)
     return <p className="text-muted">No approved members in this Equb.</p>;
 
   return (
     <div className="card border-0 shadow-sm">
       <div className="card-header bg-white fw-semibold">
-        Record Attendance — {memberships.length} member{memberships.length !== 1 ? 's' : ''}
+        Record Attendance â€” {memberships.length} member{memberships.length !== 1 ? 's' : ''}
       </div>
       <div className="card-body">
         {success && <div className="alert alert-success py-2" role="status">Attendance saved.</div>}
@@ -117,14 +118,58 @@ function AttendanceRecorder({ meeting, onSaved }) {
           </table>
         </div>
         <button className="btn btn-ercms-primary" onClick={handleSave} disabled={saving}>
-          {saving ? <><span className="spinner-border spinner-border-sm me-2" />Saving…</> : 'Save Attendance'}
+          {saving ? <><span className="spinner-border spinner-border-sm me-2" />Savingâ€¦</> : 'Save Attendance'}
         </button>
       </div>
     </div>
   );
 }
 
-// ── Meeting detail view ───────────────────────────────────────────────────────
+// â”€â”€ React-controlled status dropdown (no Bootstrap JS required) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function MeetingStatusDropdown({ meeting, onSelect, saving }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  const options = ['upcoming', 'completed', 'cancelled'].filter(s => s !== meeting.status);
+
+  return (
+    <div className="position-relative" ref={ref}>
+      <button
+        className="btn btn-sm btn-outline-secondary"
+        onClick={() => setOpen(o => !o)}
+        disabled={saving}
+        aria-haspopup="true"
+        aria-expanded={open}
+      >
+        Change Status <i className="bi bi-chevron-down ms-1" style={{ fontSize: '0.7rem' }} />
+      </button>
+      {open && (
+        <ul className="dropdown-menu show"
+          style={{ position: 'absolute', top: '100%', left: 0, zIndex: 1050, minWidth: 150 }}>
+          {options.map(s => (
+            <li key={s}>
+              <button className="dropdown-item text-capitalize"
+                onClick={() => { setOpen(false); onSelect(s); }}>
+                {s}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// â”€â”€ Meeting detail view â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function MeetingDetail({ meeting: initialMeeting, onBack }) {
   const { user } = useAuth();
   const [meeting, setMeeting]   = useState(initialMeeting);
@@ -172,16 +217,11 @@ function MeetingDetail({ meeting: initialMeeting, onBack }) {
           <div className="d-flex align-items-center gap-2 flex-wrap">
             <StatusBadge status={meeting.status} />
             {canEdit && !locked && (
-              <div className="dropdown">
-                <button className="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" disabled={statusSaving}>
-                  Change Status
-                </button>
-                <ul className="dropdown-menu">
-                  {['upcoming', 'completed', 'cancelled'].filter(s => s !== meeting.status).map(s => (
-                    <li key={s}><button className="dropdown-item text-capitalize" onClick={() => handleStatusChange(s)}>{s}</button></li>
-                  ))}
-                </ul>
-              </div>
+              <MeetingStatusDropdown
+                meeting={meeting}
+                onSelect={handleStatusChange}
+                saving={statusSaving}
+              />
             )}
           </div>
         </div>
@@ -203,7 +243,7 @@ function MeetingDetail({ meeting: initialMeeting, onBack }) {
             <dl className="row mb-0">
               {[
                 ['Date & Time', new Date(meeting.meeting_date).toLocaleString()],
-                ['Location',   meeting.location || '—'],
+                ['Location',   meeting.location || 'â€”'],
                 ['Status',     meeting.status_display],
                 ['Organised by', meeting.created_by_name],
                 ['Present',    `${presentCount} / ${meeting.attendance_count}`],
@@ -245,7 +285,7 @@ function MeetingDetail({ meeting: initialMeeting, onBack }) {
                       <tr key={a.id}>
                         <td>{a.member_name}</td>
                         <td><StatusBadge status={a.status} /></td>
-                        <td className="text-muted small">{a.notes || '—'}</td>
+                        <td className="text-muted small">{a.notes || 'â€”'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -259,7 +299,7 @@ function MeetingDetail({ meeting: initialMeeting, onBack }) {
   );
 }
 
-// ── Create Meeting form ───────────────────────────────────────────────────────
+// â”€â”€ Create Meeting form â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function CreateMeetingForm({ equbs, onSaved, onCancel }) {
   const [form, setForm] = useState({
     equb: '', title: '', description: '',
@@ -299,7 +339,7 @@ function CreateMeetingForm({ equbs, onSaved, onCancel }) {
               <div className="col-md-6">
                 <label className="form-label fw-semibold">Equb Group <span className="text-danger">*</span></label>
                 <select name="equb" className="form-select" value={form.equb} onChange={set} disabled={saving} required>
-                  <option value="">— Select Equb —</option>
+                  <option value="">â€” Select Equb â€”</option>
                   {(equbs || []).filter(e => e.status === 'active').map(e => (
                     <option key={e.id} value={e.id}>{e.name}</option>
                   ))}
@@ -324,7 +364,7 @@ function CreateMeetingForm({ equbs, onSaved, onCancel }) {
             </div>
             <div className="d-flex gap-2 mt-4">
               <button type="submit" className="btn btn-ercms-primary" disabled={saving || !form.equb || !form.title || !form.meeting_date}>
-                {saving ? <><span className="spinner-border spinner-border-sm me-2" />Creating…</> : 'Schedule Meeting'}
+                {saving ? <><span className="spinner-border spinner-border-sm me-2" />Creatingâ€¦</> : 'Schedule Meeting'}
               </button>
               <button type="button" className="btn btn-outline-secondary" onClick={onCancel} disabled={saving}>Cancel</button>
             </div>
@@ -335,8 +375,9 @@ function CreateMeetingForm({ equbs, onSaved, onCancel }) {
   );
 }
 
-// ── Main page ─────────────────────────────────────────────────────────────────
+// â”€â”€ Main page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export default function MeetingsPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [view, setView]       = useState('list');
   const [selected, setSelected] = useState(null);
@@ -363,7 +404,7 @@ export default function MeetingsPage() {
     <div>
       <div className="ercms-page-header d-flex justify-content-between align-items-center">
         <div>
-          <h1>Meetings</h1>
+          <h1>{t('meetings.title')}</h1>
           <p className="text-muted mb-0">Schedule and track Equb group meetings.</p>
         </div>
         {canCreate && (
@@ -386,7 +427,7 @@ export default function MeetingsPage() {
         ))}
       </div>
 
-      {isLoading && <LoadingSpinner message="Loading meetings…" />}
+      {isLoading && <LoadingSpinner message="Loading meetingsâ€¦" />}
       {error && <ErrorMessage error={error} />}
 
       {!isLoading && !error && (

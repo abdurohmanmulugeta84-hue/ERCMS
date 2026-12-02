@@ -14,6 +14,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from auditing.utils import write_audit_log
+from notifications.utils import send_notification
+from notifications.models import NotificationType
 from .models import Payout
 from .serializers import (
     PayoutCancelSerializer,
@@ -64,6 +66,20 @@ class PayoutListCreateView(APIView):
         serializer = PayoutCreateSerializer(data=request.data, context={"request": request})
         if serializer.is_valid():
             payout = serializer.save()
+            # Notify the payout recipient
+            send_notification(
+                recipient=payout.recipient,
+                notification_type=NotificationType.PAYOUT_PROCESSED,
+                title=f"Payout Processed: {payout.equb.name}",
+                message=(
+                    f"A payout of ETB {payout.amount} has been processed for you "
+                    f"from '{payout.equb.name}'.\n"
+                    f"Reference: {payout.payout_reference}\n"
+                    f"Method: {dict(payout.METHOD_CHOICES).get(payout.method, payout.method)}"
+                ),
+                related_object_type="Payout",
+                related_object_id=payout.pk,
+            )
             write_audit_log(
                 actor=request.user, action="payout_processed",
                 model_name="Payout", object_id=str(payout.pk),

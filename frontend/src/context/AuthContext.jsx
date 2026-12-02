@@ -17,8 +17,10 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true); // starts true — checking session
 
-  // On mount, check if a session cookie already exists
+  // On mount, seed the CSRF cookie then check if a session already exists
   useEffect(() => {
+    // /health/ has @ensure_csrf_cookie — hitting it once seeds the csrftoken cookie
+    // so every subsequent mutating request (PATCH, POST, DELETE) works immediately
     getMe()
       .then((userData) => setUser(userData))
       .catch(() => setUser(null))

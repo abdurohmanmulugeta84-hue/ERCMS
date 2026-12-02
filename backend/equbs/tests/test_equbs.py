@@ -171,3 +171,44 @@ class MyEqubsViewTests(APITestCase):
         self.client.force_login(member)
         r = self.client.get(MY_URL)
         self.assertEqual(r.status_code, status.HTTP_403_FORBIDDEN)
+
+
+class AdminPrivilegeTests(APITestCase):
+    """Admin can reactivate/delete completed Equbs; Organizer cannot."""
+
+    def setUp(self):
+        self.admin = make_user("adm_priv", Role.ADMIN)
+        self.org   = make_user("org_priv", Role.ORGANIZER)
+        self.equb  = Equb.objects.create(organizer=self.org, **{**VALID_EQUB, "name": "Priv Equb"})
+        self.equb.status = EqubStatus.COMPLETED
+        self.equb.save()
+
+    def test_admin_can_change_status_of_completed_equb(self):
+        self.client.force_login(self.admin)
+        r = self.client.patch(f"/api/equbs/{self.equb.pk}/status/", {"status": "active"}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["status"], "active")
+
+    def test_organizer_cannot_change_status_of_completed_equb(self):
+        self.client.force_login(self.org)
+        r = self.client.patch(f"/api/equbs/{self.equb.pk}/status/", {"status": "active"}, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("Organizers cannot", r.json()["status"][0])
+
+    def test_admin_can_delete_completed_equb(self):
+        self.client.force_login(self.admin)
+        r = self.client.delete(f"/api/equbs/{self.equb.pk}/")
+        self.assertEqual(r.status_code, 200)
+
+    def test_organizer_cannot_delete_completed_equb(self):
+        self.client.force_login(self.org)
+        r = self.client.delete(f"/api/equbs/{self.equb.pk}/")
+        self.assertEqual(r.status_code, 403)
+
+    def test_admin_can_reactivate_cancelled_equb(self):
+        self.equb.status = EqubStatus.CANCELLED
+        self.equb.save()
+        self.client.force_login(self.admin)
+        r = self.client.patch(f"/api/equbs/{self.equb.pk}/status/", {"status": "draft"}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["status"], "draft")

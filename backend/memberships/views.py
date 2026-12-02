@@ -16,6 +16,8 @@ from rest_framework.views import APIView
 
 from accounts.permissions import IsAdminOrOrganizer
 from auditing.utils import write_audit_log
+from notifications.utils import send_notification
+from notifications.models import NotificationType
 from .models import Membership, MembershipStatus
 from .serializers import (
     MembershipDetailSerializer,
@@ -59,6 +61,19 @@ class MembershipListCreateView(APIView):
         )
         if serializer.is_valid():
             membership = serializer.save()
+            # Notify the Equb organizer that a new membership request is waiting
+            send_notification(
+                recipient=membership.equb.organizer,
+                notification_type=NotificationType.GENERAL,
+                title=f"New Membership Request: {membership.equb.name}",
+                message=(
+                    f"{membership.user.get_full_name() or membership.user.username} "
+                    f"has requested to join '{membership.equb.name}'."
+                    + (f"\nNote: {membership.request_note}" if membership.request_note else "")
+                ),
+                related_object_type="Membership",
+                related_object_id=membership.pk,
+            )
             write_audit_log(
                 actor=request.user,
                 action="membership_requested",
@@ -149,6 +164,22 @@ class MembershipReviewView(APIView):
         )
         if serializer.is_valid():
             updated = serializer.save(membership=membership, reviewer=request.user)
+            # Notify the member of the decision
+            ntype = (NotificationType.MEMBERSHIP_APPROVED
+                     if updated.status == MembershipStatus.APPROVED
+                     else NotificationType.MEMBERSHIP_REJECTED)
+            send_notification(
+                recipient=membership.user,
+                notification_type=ntype,
+                title=f"Membership {updated.get_status_display()}: {membership.equb.name}",
+                message=(
+                    f"Your membership request for '{membership.equb.name}' has been "
+                    f"{updated.status}."
+                    + (f"\nNote: {updated.review_note}" if updated.review_note else "")
+                ),
+                related_object_type="Membership",
+                related_object_id=updated.pk,
+            )
             write_audit_log(
                 actor=request.user,
                 action="membership_reviewed",
@@ -188,6 +219,20 @@ class MembershipStatusUpdateView(APIView):
         serializer = MembershipStatusUpdateSerializer(membership, data=request.data, partial=True)
         if serializer.is_valid():
             updated = serializer.save()
+            # Notify the member when their membership is suspended or exited
+            if updated.status in (MembershipStatus.SUSPENDED, MembershipStatus.EXITED):
+                send_notification(
+                    recipient=membership.user,
+                    notification_type=NotificationType.MEMBERSHIP_SUSPENDED,
+                    title=f"Membership {updated.get_status_display()}: {membership.equb.name}",
+                    message=(
+                        f"Your membership in '{membership.equb.name}' has been "
+                        f"{updated.get_status_display().lower()} by the Organizer."
+                        + (f"\nNote: {updated.review_note}" if updated.review_note else "")
+                    ),
+                    related_object_type="Membership",
+                    related_object_id=updated.pk,
+                )
             write_audit_log(
                 actor=request.user,
                 action="membership_status_changed",

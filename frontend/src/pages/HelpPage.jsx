@@ -1,12 +1,16 @@
 /**
- * HelpPage — FAQ and help information on a separate route.
- *
- * Shares the same dark theme and navbar style as the homepage.
+ * HelpPage — FAQ and help on a separate /help route.
  */
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useSiteSettings } from '../hooks/useSiteSettings';
+import { useTheme } from '../hooks/useTheme';
 import LogoDisplay from '../components/common/LogoDisplay';
+import ThemeToggle from '../components/common/ThemeToggle';
+import LanguageSwitcher from '../components/common/LanguageSwitcher';
+import daymodepic from '../imgs/daymodepic.jpg';
+import nightmodepic from '../imgs/nightmodepic.jpg';
 import '../styles/homepage.css';
 
 const FAQS = [
@@ -16,10 +20,10 @@ const FAQS = [
   { q: 'Is my financial data secure?', a: 'Yes. All access is authenticated, role-based permissions prevent unauthorized access, and every significant action is recorded in an immutable audit log.' },
   { q: 'Can I use ERCMS on mobile?', a: 'The web application is fully responsive and works on any modern browser. A dedicated Android application is planned for future release.' },
   { q: 'Does ERCMS support payment integration?', a: 'M-Pesa and Chapa payment methods are supported in the system design. Actual gateway integration depends on provider API availability and configuration.' },
-  { q: 'How does the rotation schedule work?', a: 'The Organizer creates a rotation schedule and manually assigns each approved member a position number. Position 1 receives the first payout, position 2 the second, and so on. The Treasurer processes payouts according to this schedule.' },
-  { q: 'What happens if a member misses a contribution?', a: 'The system tracks outstanding contributions per period. The Treasurer can view which members have not yet contributed for any given period, and contributions cannot be duplicated for the same member and period.' },
-  { q: 'Can a member withdraw from an Equb?', a: 'Yes. A member submits a withdrawal request through the system. The Organizer reviews and approves or rejects it. The member is notified of the decision via in-app notification and email.' },
-  { q: 'How are payouts protected from errors?', a: 'Each rotation entry can only be paid out once — enforced by a database-level unique constraint. Payouts are processed in atomic database transactions, and the rotation entry is automatically marked as completed when a payout is recorded.' },
+  { q: 'How does the rotation schedule work?', a: 'The Organizer creates a rotation schedule and manually assigns each approved member a position. Position 1 receives the first payout. The Treasurer processes payouts according to this order.' },
+  { q: 'What happens if a member misses a contribution?', a: 'The system tracks outstanding contributions per period. The Treasurer can view which members have not yet contributed, and contributions cannot be duplicated for the same member and period.' },
+  { q: 'Can a member withdraw from an Equb?', a: 'Yes. A member submits a withdrawal request. The Organizer reviews and approves or rejects it. The member is notified via in-app notification and email.' },
+  { q: 'How are payouts protected from errors?', a: 'Each rotation entry can only be paid out once — enforced by a database-level unique constraint. Payouts use atomic transactions and the rotation entry is automatically marked completed.' },
 ];
 
 function HelpItem({ q, a, isOpen, onClick }) {
@@ -37,9 +41,12 @@ function HelpItem({ q, a, isOpen, onClick }) {
 
 export default function HelpPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { settings } = useSiteSettings();
+  const { theme } = useTheme();
+  const isLight = theme === 'light';
   const [scrolled, setScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenu] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
 
   useEffect(() => {
@@ -49,55 +56,72 @@ export default function HelpPage() {
   }, []);
 
   useEffect(() => {
-    const onResize = () => { if (window.innerWidth > 768) setMobileMenu(false); };
+    const onResize = () => { if (window.innerWidth > 768) setMobileOpen(false); };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
   return (
-    <div className="hp-wrapper">
-      {/* ── Navbar ── */}
-      <nav className={`hp-navbar ${scrolled ? 'scrolled' : ''}`} role="navigation" aria-label="Main navigation">
+    <div
+      className={`hp-wrapper ${isLight ? 'hp-light' : 'hp-dark'}`}
+      style={{
+        background: `linear-gradient(rgba(0,0,0,0.30), rgba(0,0,0,0.30)), url(${isLight ? daymodepic : nightmodepic}) center/cover no-repeat fixed`,
+        minHeight: '100vh',
+      }}
+    >
+      {/* Navbar */}
+      <nav
+        className={`hp-navbar ${scrolled ? 'scrolled' : ''}`}
+        role="navigation"
+        aria-label="Main navigation"
+        style={isLight ? {
+          background: scrolled
+            ? 'rgba(255,255,255,0.80)'
+            : 'rgba(255,255,255,0.25)',
+          backdropFilter: 'blur(14px)',
+          WebkitBackdropFilter: 'blur(14px)',
+        } : {}}
+      >
         <a className="hp-nav-brand" href="#" onClick={e => { e.preventDefault(); navigate('/'); }}>
-          <span className="brand-icon">
-            <LogoDisplay settings={settings} size={22} />
-          </span>
+          <span className="brand-icon"><LogoDisplay settings={settings} size={22} /></span>
           {settings?.site_name || 'ERCMS'}
         </a>
         <ul className="hp-nav-links">
-          <li><a onClick={() => navigate('/')}>Home</a></li>
-          <li><a onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Help</a></li>
+          <li><a onClick={() => navigate('/')}>{t('nav.home')}</a></li>
+          <li><a style={{ fontWeight: 700, color: '#fff' }}>{t('nav.help')}</a></li>
         </ul>
         <div className="hp-nav-actions">
-          <button className="hp-btn-outline" onClick={() => navigate('/')}>Login</button>
-          <button className="hp-btn-primary" onClick={() => navigate('/')}>Register</button>
+          <ThemeToggle />
+          <LanguageSwitcher compact />
+          <button className="hp-btn-outline" onClick={() => navigate('/')}>{t('nav.login')}</button>
+          <button className="hp-btn-primary" onClick={() => navigate('/')}>{t('nav.register')}</button>
         </div>
-        <button className="hp-nav-toggle" onClick={() => setMobileMenu(o => !o)} aria-label="Toggle menu" aria-expanded={mobileMenuOpen}>
-          <i className={`bi ${mobileMenuOpen ? 'bi-x' : 'bi-list'}`} />
+        <button className="hp-nav-toggle" onClick={() => setMobileOpen(o => !o)}
+          aria-label="Toggle menu" aria-expanded={mobileOpen}>
+          <i className={`bi ${mobileOpen ? 'bi-x' : 'bi-list'}`} />
         </button>
       </nav>
 
-      {mobileMenuOpen && (
+      {mobileOpen && (
         <div className="hp-mobile-menu open">
-          <a onClick={() => { setMobileMenu(false); navigate('/'); }}>Home</a>
-          <a onClick={() => { setMobileMenu(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Help</a>
-          <div className="d-flex gap-2 mt-2">
-            <button className="hp-btn-outline flex-grow-1" onClick={() => navigate('/')}>Login</button>
-            <button className="hp-btn-primary flex-grow-1" onClick={() => navigate('/')}>Register</button>
+          <a onClick={() => { setMobileOpen(false); navigate('/'); }}>{t('nav.home')}</a>
+          <a style={{ fontWeight: 700 }}>{t('nav.help')}</a>
+          <div className="d-flex gap-2 mt-2 align-items-center">
+            <ThemeToggle />
+            <LanguageSwitcher compact />
+            <button className="hp-btn-outline flex-grow-1" onClick={() => navigate('/')}>{t('nav.login')}</button>
+            <button className="hp-btn-primary flex-grow-1" onClick={() => navigate('/')}>{t('nav.register')}</button>
           </div>
         </div>
       )}
 
-      {/* ── Help / FAQ ── */}
+      {/* FAQ */}
       <section className="hp-help" id="help" style={{ paddingTop: '8rem' }}>
-        <h2 className="hp-help-title">Help &amp; FAQ</h2>
-        <p className="hp-help-sub">Common questions about ERCMS and how it works.</p>
+        <h2 className="hp-help-title">{t('help.title')}</h2>
+        <p className="hp-help-sub">{t('help.subtitle')}</p>
         <div className="hp-help-accordion">
           {FAQS.map((faq, i) => (
-            <HelpItem
-              key={i}
-              q={faq.q}
-              a={faq.a}
+            <HelpItem key={i} q={faq.q} a={faq.a}
               isOpen={openFaq === i}
               onClick={() => setOpenFaq(openFaq === i ? -1 : i)}
             />
@@ -105,10 +129,14 @@ export default function HelpPage() {
         </div>
       </section>
 
-      {/* ── Footer ── */}
+      {/* Footer */}
       <footer className="hp-footer">
-        <p className="mb-1"><strong>{settings?.site_name || 'ERCMS'}</strong> — Equb Rotation &amp; Contribution Management System</p>
-        <p className="mb-0">{settings?.footer_text || 'Kombolcha Institute of Technology · Department of Software Engineering · 2026'}</p>
+        <p className="mb-1">
+          <strong>{settings?.site_name || 'ERCMS'}</strong> — {t('footer.tagline')}
+        </p>
+        <p className="mb-0">
+          {settings?.footer_text || 'Kombolcha Institute of Technology · Department of Software Engineering · 2026'}
+        </p>
       </footer>
     </div>
   );

@@ -75,13 +75,14 @@ const ALL_ROLES      = ['admin', 'organizer', 'treasurer', 'member', 'auditor'];
 export default function App() {
   return (
     <Routes>
-      {/* ── Landing page (with glass login/register modals) ──────────── */}
+      {/* ── Landing page (with glass login/register/forgot-password modals) ── */}
       <Route index element={<HomePage />} />
       {/* Help / FAQ on a separate route */}
       <Route path="/help" element={<HelpPage />} />
       {/* Keep old routes as redirects for backward compatibility */}
-      <Route path="/login"    element={<Navigate to="/" replace />} />
-      <Route path="/register" element={<Navigate to="/" replace />} />
+      <Route path="/login"           element={<Navigate to="/" replace />} />
+      <Route path="/register"        element={<Navigate to="/" replace />} />
+      <Route path="/reset-password"  element={<Navigate to="/" replace />} />} />
 
       {/* ── Authenticated routes ───────────────────────────────────────── */}
       <Route element={<PrivateRoute allowedRoles={ALL_ROLES} />}>

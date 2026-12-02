@@ -1,7 +1,8 @@
-/**
- * MyPayoutsPage — Member view of their received payouts.
+﻿/**
+ * MyPayoutsPage â€” Member view of their received payouts.
  */
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useFetch } from '../../hooks/useFetch';
 import { getMyPayouts } from '../../api/payoutsApi';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
@@ -9,6 +10,7 @@ import ErrorMessage from '../../components/common/ErrorMessage';
 import StatusBadge from '../../components/common/StatusBadge';
 
 export default function MyPayoutsPage() {
+  const { t } = useTranslation();
   const { data: payouts, isLoading, error } = useFetch(getMyPayouts, []);
 
   const totalReceived = (payouts || [])
@@ -18,7 +20,7 @@ export default function MyPayoutsPage() {
   return (
     <div>
       <div className="ercms-page-header">
-        <h1>My Payouts</h1>
+        <h1>{t('payouts.myTitle')}</h1>
         <p className="text-muted mb-0">Payouts you have received from your Equb groups.</p>
       </div>
 
@@ -47,7 +49,7 @@ export default function MyPayoutsPage() {
         </div>
       )}
 
-      {isLoading && <LoadingSpinner message="Loading your payouts…" />}
+      {isLoading && <LoadingSpinner message="Loading your payoutsâ€¦" />}
       {error && <ErrorMessage error={error} />}
 
       {!isLoading && !error && (

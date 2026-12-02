@@ -59,4 +59,5 @@ urlpatterns = [
     path("api/notifications/", include("notifications.urls", namespace="notifications")),
     path("api/reports/", include("reports.urls", namespace="reports")),
     path("api/audit-log/", include("auditing.urls", namespace="auditing")),
+    path("api/payments/", include("payments.urls", namespace="payments")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -1,8 +1,9 @@
-/**
- * SystemSettingsPage — Admin only.
+﻿/**
+ * SystemSettingsPage â€” Admin only.
  * Shows system-wide overview statistics from /api/reports/system-overview/.
  */
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useFetch } from '../../hooks/useFetch';
 import { getSystemOverview } from '../../api/reportsApi';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
@@ -18,9 +19,10 @@ const ROLE_BADGES = {
 const ROLE_LABELS = { admin: 'Administrators', organizer: 'Organizers', treasurer: 'Treasurers', member: 'Members', auditor: 'Auditors' };
 
 export default function SystemSettingsPage() {
+  const { t } = useTranslation();
   const { data: overview, isLoading, error } = useFetch(getSystemOverview, []);
 
-  if (isLoading) return <LoadingSpinner message="Loading system overview…" />;
+  if (isLoading) return <LoadingSpinner message="Loading system overviewâ€¦" />;
   if (error)     return <ErrorMessage error={error} />;
 
   if (!overview) return null;
@@ -28,7 +30,7 @@ export default function SystemSettingsPage() {
   return (
     <div>
       <div className="ercms-page-header">
-        <h1>System Settings</h1>
+        <h1>{t('admin.settingsTitle')}</h1>
         <p className="text-muted mb-0">System-wide overview and configuration.</p>
       </div>
 

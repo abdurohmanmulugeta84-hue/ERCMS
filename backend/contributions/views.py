@@ -20,6 +20,8 @@ from rest_framework.views import APIView
 
 from accounts.permissions import IsAdminOrTreasurer, IsAdministrator
 from auditing.utils import write_audit_log
+from notifications.utils import send_notification
+from notifications.models import NotificationType
 from memberships.models import MembershipStatus
 from .models import Contribution, ContributionStatus, Payment
 from .serializers import (
@@ -221,6 +223,23 @@ class ContributionVerifyView(APIView):
         if serializer.is_valid():
             updated = serializer.save(
                 contribution=contribution, verifier=request.user
+            )
+            # Notify the member whether their contribution was verified or rejected
+            ntype = (NotificationType.CONTRIBUTION_VERIFIED
+                     if updated.status == ContributionStatus.VERIFIED
+                     else NotificationType.CONTRIBUTION_REJECTED)
+            send_notification(
+                recipient=contribution.membership.user,
+                notification_type=ntype,
+                title=f"Contribution {updated.status.title()}: {contribution.equb.name}",
+                message=(
+                    f"Your contribution ({contribution.transaction_reference}) "
+                    f"of ETB {contribution.amount} for '{contribution.equb.name}' "
+                    f"(period: {contribution.period_label}) has been {updated.status}."
+                    + (f"\nNote: {updated.verification_note}" if updated.verification_note else "")
+                ),
+                related_object_type="Contribution",
+                related_object_id=updated.pk,
             )
             write_audit_log(
                 actor=request.user,

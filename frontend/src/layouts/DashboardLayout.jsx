@@ -7,66 +7,60 @@
  */
 import React, { useState, useEffect } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../hooks/useAuth';
 import { useSiteSettings } from '../hooks/useSiteSettings';
 import { getUnreadCount } from '../api/notificationsApi';
 import LogoDisplay from '../components/common/LogoDisplay';
+import ThemeToggle from '../components/common/ThemeToggle';
+import LanguageSwitcher from '../components/common/LanguageSwitcher';
 
 // ── Navigation menu definition ──────────────────────────────────────────────
 // Each item specifies which roles can see it.
 // A null `section` means it goes in the first group with no label.
 
+// Nav items use translation keys so labels update when language changes
 const NAV_ITEMS = [
-  // Common
-  { path: '/dashboard',         label: 'Dashboard',            icon: 'bi-speedometer2', roles: ['admin','organizer','treasurer','member','auditor'] },
-
-  // Admin
-  { section: 'Administration',  roles: ['admin'] },
-  { path: '/admin/users',       label: 'User Management',      icon: 'bi-people',       roles: ['admin'] },
-  { path: '/admin/settings',    label: 'System Overview',      icon: 'bi-gear',         roles: ['admin'] },
-  { path: '/admin/site',        label: 'Site Content',         icon: 'bi-palette2',     roles: ['admin'] },
-
-  // Organizer
-  { section: 'Equb Management', roles: ['admin','organizer'] },
-  { path: '/equbs',             label: 'Equb Groups',          icon: 'bi-collection',   roles: ['admin','organizer'] },
-  { path: '/memberships',       label: 'Memberships',          icon: 'bi-person-badge', roles: ['admin','organizer'] },
-  { path: '/meetings',          label: 'Meetings',             icon: 'bi-calendar3',    roles: ['admin','organizer'] },
-  { path: '/rotations',         label: 'Rotation Schedule',    icon: 'bi-arrow-repeat', roles: ['admin','organizer'] },
-
-  // Treasurer
-  { section: 'Finance',         roles: ['admin','organizer','treasurer','auditor'] },
-  { path: '/contributions',     label: 'Contributions',        icon: 'bi-cash-coin',    roles: ['admin','organizer','treasurer'] },
-  { path: '/payouts',           label: 'Payouts',              icon: 'bi-wallet2',      roles: ['admin','organizer','treasurer'] },
-  { path: '/withdrawals',       label: 'Withdrawals',          icon: 'bi-box-arrow-left', roles: ['admin','organizer','treasurer'] },
-  { path: '/reports',           label: 'Reports',              icon: 'bi-bar-chart-line', roles: ['admin','organizer','treasurer','auditor'] },
-  { path: '/audit-log',         label: 'Audit Log',            icon: 'bi-shield-check', roles: ['admin','auditor'] },
-
-  // Member
-  { section: 'My Equb',         roles: ['member'] },
-  { path: '/my-equbs',          label: 'My Equb Groups',       icon: 'bi-collection',   roles: ['member'] },
-  { path: '/my-contributions',  label: 'My Contributions',     icon: 'bi-cash-coin',    roles: ['member'] },
-  { path: '/my-payouts',        label: 'My Payouts',           icon: 'bi-wallet2',      roles: ['member'] },
-  { path: '/my-rotation',       label: 'Rotation Schedule',    icon: 'bi-arrow-repeat', roles: ['member'] },
-  { path: '/withdrawal-request',label: 'Request Withdrawal',   icon: 'bi-box-arrow-left', roles: ['member'] },
-
-  // All authenticated
-  { section: 'Account',         roles: ['admin','organizer','treasurer','member','auditor'] },
-  { path: '/notifications',     label: 'Notifications',        icon: 'bi-bell',         roles: ['admin','organizer','treasurer','member','auditor'] },
-  { path: '/profile',           label: 'My Profile',           icon: 'bi-person-circle', roles: ['admin','organizer','treasurer','member','auditor'] },
+  { path: '/dashboard',          labelKey: 'nav.dashboard',        icon: 'bi-speedometer2',  roles: ['admin','organizer','treasurer','member','auditor'] },
+  { section: 'Administration',   sectionKey: 'nav.administration', roles: ['admin'] },
+  { path: '/admin/users',        labelKey: 'nav.userManagement',   icon: 'bi-people',        roles: ['admin'] },
+  { path: '/admin/settings',     labelKey: 'nav.settings',         icon: 'bi-gear',          roles: ['admin'] },
+  { path: '/admin/site',         labelKey: 'nav.siteContent',      icon: 'bi-palette2',      roles: ['admin'] },
+  { section: 'Equb Management',  sectionKey: 'nav.equbManagement', roles: ['admin','organizer'] },
+  { path: '/equbs',              labelKey: 'nav.equbGroups',       icon: 'bi-collection',    roles: ['admin','organizer'] },
+  { path: '/memberships',        labelKey: 'nav.memberships',      icon: 'bi-person-badge',  roles: ['admin','organizer'] },
+  { path: '/meetings',           labelKey: 'nav.meetings',         icon: 'bi-calendar3',     roles: ['admin','organizer'] },
+  { path: '/rotations',          labelKey: 'nav.rotations',        icon: 'bi-arrow-repeat',  roles: ['admin','organizer'] },
+  { section: 'Finance',          sectionKey: 'nav.finance',        roles: ['admin','organizer','treasurer','auditor'] },
+  { path: '/contributions',      labelKey: 'nav.contributions',    icon: 'bi-cash-coin',     roles: ['admin','organizer','treasurer'] },
+  { path: '/payouts',            labelKey: 'nav.payouts',          icon: 'bi-wallet2',       roles: ['admin','organizer','treasurer'] },
+  { path: '/withdrawals',        labelKey: 'nav.withdrawals',      icon: 'bi-box-arrow-left', roles: ['admin','organizer','treasurer'] },
+  { path: '/reports',            labelKey: 'nav.reports',          icon: 'bi-bar-chart-line', roles: ['admin','organizer','treasurer','auditor'] },
+  { path: '/audit-log',          labelKey: 'nav.auditLog',         icon: 'bi-shield-check',  roles: ['admin','auditor'] },
+  { section: 'My Equb',          sectionKey: 'nav.myEqub',         roles: ['member'] },
+  { path: '/my-equbs',           labelKey: 'nav.myEqubGroups',     icon: 'bi-collection',    roles: ['member'] },
+  { path: '/my-contributions',   labelKey: 'nav.myContributions',  icon: 'bi-cash-coin',     roles: ['member'] },
+  { path: '/my-payouts',         labelKey: 'nav.myPayouts',        icon: 'bi-wallet2',       roles: ['member'] },
+  { path: '/my-rotation',        labelKey: 'nav.myRotation',       icon: 'bi-arrow-repeat',  roles: ['member'] },
+  { path: '/withdrawal-request', labelKey: 'nav.requestWithdrawal',icon: 'bi-box-arrow-left', roles: ['member'] },
+  { section: 'Account',          sectionKey: 'nav.account',        roles: ['admin','organizer','treasurer','member','auditor'] },
+  { path: '/notifications',      labelKey: 'nav.notifications',    icon: 'bi-bell',          roles: ['admin','organizer','treasurer','member','auditor'] },
+  { path: '/profile',            labelKey: 'nav.profile',          icon: 'bi-person-circle', roles: ['admin','organizer','treasurer','member','auditor'] },
 ];
 
 // Role display names and badge colours
 const ROLE_META = {
-  admin:     { label: 'Administrator', colour: 'role-badge-admin' },
-  organizer: { label: 'Organizer',     colour: 'role-badge-organizer' },
-  treasurer: { label: 'Treasurer',     colour: 'role-badge-treasurer' },
-  member:    { label: 'Member',        colour: 'role-badge-member' },
-  auditor:   { label: 'Auditor',       colour: 'role-badge-auditor' },
+  admin:     { labelKey: 'roles.admin',     colour: 'role-badge-admin' },
+  organizer: { labelKey: 'roles.organizer', colour: 'role-badge-organizer' },
+  treasurer: { labelKey: 'roles.treasurer', colour: 'role-badge-treasurer' },
+  member:    { labelKey: 'roles.member',    colour: 'role-badge-member' },
+  auditor:   { labelKey: 'roles.auditor',   colour: 'role-badge-auditor' },
 };
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
   const { settings } = useSiteSettings();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -115,11 +109,10 @@ export default function DashboardLayout() {
         {/* Nav items */}
         <nav className="flex-grow-1 pt-2 overflow-auto">
           {visibleItems.map((item, idx) => {
-            // Section label
             if (item.section) {
               return (
                 <div key={`section-${idx}`} className="nav-section-label">
-                  {item.section}
+                  {t(item.sectionKey, item.section)}
                 </div>
               );
             }
@@ -131,7 +124,7 @@ export default function DashboardLayout() {
                 onClick={() => setSidebarOpen(false)}
               >
                 <i className={`bi ${item.icon}`} aria-hidden="true" />
-                {item.label}
+                {t(item.labelKey, item.labelKey)}
               </NavLink>
             );
           })}
@@ -152,7 +145,7 @@ export default function DashboardLayout() {
                 {user?.full_name || user?.username}
               </div>
               <span className={`badge ${roleMeta.colour}`} style={{ fontSize: '0.65rem' }}>
-                {roleMeta.label}
+                {t(roleMeta.labelKey)}
               </span>
             </div>
           </div>
@@ -166,7 +159,7 @@ export default function DashboardLayout() {
             ) : (
               <i className="bi bi-box-arrow-right" aria-hidden="true" />
             )}
-            {loggingOut ? 'Logging out…' : 'Log Out'}
+            {loggingOut ? 'Logging out…' : t('nav.logout')}
           </button>
         </div>
       </nav>
@@ -189,9 +182,11 @@ export default function DashboardLayout() {
             Equb Rotation &amp; Contribution Management System
           </span>
 
-          <div className="ms-auto d-flex align-items-center gap-3">
-            <NavLink to="/notifications" className="text-dark text-decoration-none position-relative" aria-label="Notifications">
-              <i className="bi bi-bell" style={{ fontSize: '1.1rem' }} aria-hidden="true" />
+          <div className="ms-auto d-flex align-items-center gap-2">
+            <ThemeToggle />
+            <LanguageSwitcher compact />
+            <NavLink to="/notifications" className="text-dark text-decoration-none position-relative ms-1" aria-label="Notifications">
+              <i className="bi bi-bell" style={{ fontSize: '1.1rem', color: 'var(--text-primary)' }} aria-hidden="true" />
               {unreadCount > 0 && (
                 <span
                   className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"

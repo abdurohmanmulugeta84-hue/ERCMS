@@ -1,5 +1,5 @@
-/**
- * ReportsPage — Financial reports for Treasurer, Admin, Organizer, and Auditor.
+﻿/**
+ * ReportsPage â€” Financial reports for Treasurer, Admin, Organizer, and Auditor.
  *
  * Select an Equb, then view:
  *   - Financial summary (totals, balance)
@@ -8,6 +8,7 @@
  *   - Membership overview
  */
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
 import { useFetch } from '../../hooks/useFetch';
 import { listEqubs } from '../../api/equbsApi';
@@ -20,6 +21,7 @@ import ErrorMessage from '../../components/common/ErrorMessage';
 import StatusBadge from '../../components/common/StatusBadge';
 
 export default function ReportsPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { data: equbs, isLoading: equbsLoading } = useFetch(listEqubs, []);
 
@@ -58,12 +60,12 @@ export default function ReportsPage() {
     fetchData();
   }, [selectedEqub, activeTab]);
 
-  if (equbsLoading) return <LoadingSpinner message="Loading Equb groups…" />;
+  if (equbsLoading) return <LoadingSpinner message="Loading Equb groupsâ€¦" />;
 
   return (
     <div>
       <div className="ercms-page-header">
-        <h1>Financial Reports</h1>
+        <h1>{t('reports.title')}</h1>
         <p className="text-muted mb-0">Generate reports for your Equb groups.</p>
       </div>
 
@@ -75,7 +77,7 @@ export default function ReportsPage() {
               <select className="form-select" value={selectedEqub}
                 onChange={e => { setSelectedEqub(e.target.value); setActiveTab('summary'); }}
                 aria-label="Select Equb">
-                <option value="">— Select an Equb group —</option>
+                <option value="">â€” Select an Equb group â€”</option>
                 {visibleEqubs.map(e => (
                   <option key={e.id} value={e.id}>{e.name} ({e.status_display})</option>
                 ))}
@@ -113,7 +115,7 @@ export default function ReportsPage() {
             ))}
           </ul>
 
-          {loading && <LoadingSpinner message="Loading report…" />}
+          {loading && <LoadingSpinner message="Loading reportâ€¦" />}
           {error && <ErrorMessage error={error} />}
 
           {!loading && !error && activeTab === 'summary' && summary && (
@@ -247,7 +249,7 @@ export default function ReportsPage() {
                           <td>{Number(p.amount).toLocaleString()}</td>
                           <td className="text-muted small">{p.method}</td>
                           <td><StatusBadge status={p.status} /></td>
-                          <td className="text-muted small">{p.processed_at ? new Date(p.processed_at).toLocaleDateString() : '—'}</td>
+                          <td className="text-muted small">{p.processed_at ? new Date(p.processed_at).toLocaleDateString() : 'â€”'}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -260,7 +262,7 @@ export default function ReportsPage() {
           {!loading && !error && activeTab === 'memberships' && memberships && (
             <div className="card border-0 shadow-sm">
               <div className="card-header bg-white fw-semibold">
-                Membership Overview — {memberships.total} total
+                Membership Overview â€” {memberships.total} total
               </div>
               <div className="card-body">
                 <div className="row g-2 mb-3">
@@ -283,7 +285,7 @@ export default function ReportsPage() {
                         <tr key={i}>
                           <td className="fw-semibold">{m.member_name}</td>
                           <td><StatusBadge status={m.status} /></td>
-                          <td>{m.rotation_position ?? '—'}</td>
+                          <td>{m.rotation_position ?? 'â€”'}</td>
                           <td className="text-muted small">{new Date(m.joined).toLocaleDateString()}</td>
                         </tr>
                       ))}

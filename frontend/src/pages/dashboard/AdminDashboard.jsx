@@ -1,4 +1,5 @@
-import React from 'react';
+﻿import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useFetch } from '../../hooks/useFetch';
@@ -35,20 +36,21 @@ const QuickCard = ({ icon, label, value, colour, to, badge }) => (
 );
 
 export default function AdminDashboard() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { data: users }  = useFetch(listUsers, []);
   const { data: equbs }  = useFetch(listEqubs, []);
 
-  const totalUsers    = users?.length ?? '—';
+  const totalUsers    = users?.length ?? 'â€”';
   const inactiveCount = users ? users.filter(u => !u.is_active).length : null;
-  const totalEqubs    = equbs?.length ?? '—';
+  const totalEqubs    = equbs?.length ?? 'â€”';
   const activeEqubs   = equbs ? equbs.filter(e => e.status === 'active').length : null;
 
   return (
     <div>
       <div className="ercms-page-header">
-        <h1>Administrator Dashboard</h1>
-        <p className="text-muted mb-0">Welcome, {user?.first_name}. Here is an overview of the system.</p>
+        <h1>{t('dashboard.adminTitle')}</h1>
+        <p className="text-muted mb-0">{t('dashboard.welcome', { name: user?.first_name })}</p>
       </div>
 
       <div className="row g-3 mb-4">
@@ -61,8 +63,8 @@ export default function AdminDashboard() {
           value={activeEqubs != null ? `${activeEqubs} active` : totalEqubs}
           colour="success" to="/equbs"
         />
-        <QuickCard icon="bi-cash-coin"    label="Contributions" value="—" colour="warning" to="/contributions" />
-        <QuickCard icon="bi-shield-check" label="Audit Events"  value="—" colour="danger"  to="/audit-log" />
+        <QuickCard icon="bi-cash-coin"    label="Contributions" value="â€”" colour="warning" to="/contributions" />
+        <QuickCard icon="bi-shield-check" label="Audit Events"  value="â€”" colour="danger"  to="/audit-log" />
       </div>
 
       <div className="card border-0 shadow-sm">

@@ -1,10 +1,11 @@
-/**
- * MembershipsPage — for Organizers and Admins.
+﻿/**
+ * MembershipsPage â€” for Organizers and Admins.
  *
  * Shows memberships (filtered by Equb if ?equb=<id> is in the URL).
  * Allows approve/reject of pending requests and suspend/exit of approved members.
  */
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useFetch } from '../../hooks/useFetch';
@@ -17,7 +18,7 @@ import ErrorMessage from '../../components/common/ErrorMessage';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 
-// ── Review modal ──────────────────────────────────────────────────────────────
+// â”€â”€ Review modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function ReviewModal({ membership, onDone, onClose }) {
   const [action, setAction] = useState('approve');
   const [note, setNote] = useState('');
@@ -75,7 +76,7 @@ function ReviewModal({ membership, onDone, onClose }) {
                   </label>
                   <textarea id="review_note" className="form-control" rows={2}
                     value={note} onChange={e => setNote(e.target.value)} disabled={saving}
-                    placeholder="Reason for approval or rejection…" />
+                    placeholder="Reason for approval or rejectionâ€¦" />
                 </div>
               </div>
               <div className="modal-footer">
@@ -86,7 +87,7 @@ function ReviewModal({ membership, onDone, onClose }) {
                   disabled={saving}
                 >
                   {saving
-                    ? <><span className="spinner-border spinner-border-sm me-2" />Processing…</>
+                    ? <><span className="spinner-border spinner-border-sm me-2" />Processingâ€¦</>
                     : action === 'approve' ? 'Approve' : 'Reject'}
                 </button>
               </div>
@@ -98,8 +99,9 @@ function ReviewModal({ membership, onDone, onClose }) {
   );
 }
 
-// ── Main page ─────────────────────────────────────────────────────────────────
+// â”€â”€ Main page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export default function MembershipsPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const equbIdFilter = searchParams.get('equb');
@@ -149,7 +151,7 @@ export default function MembershipsPage() {
   return (
     <div>
       <div className="ercms-page-header">
-        <h1>Memberships</h1>
+        <h1>{t('memberships.title')}</h1>
         <p className="text-muted mb-0">
           {equbIdFilter ? `Showing members for Equb #${equbIdFilter}` : 'All membership records across your Equb groups.'}
         </p>
@@ -179,7 +181,7 @@ export default function MembershipsPage() {
         </ul>
       </div>
 
-      {isLoading && <LoadingSpinner message="Loading memberships…" />}
+      {isLoading && <LoadingSpinner message="Loading membershipsâ€¦" />}
       {error && <ErrorMessage error={error} />}
 
       {!isLoading && !error && (
@@ -213,7 +215,7 @@ export default function MembershipsPage() {
                         <td className="text-muted small">{m.user_email}</td>
                         <td>{m.equb_name}</td>
                         <td><StatusBadge status={m.status} /></td>
-                        <td>{m.rotation_position ?? '—'}</td>
+                        <td>{m.rotation_position ?? 'â€”'}</td>
                         <td className="text-muted small">{new Date(m.created_at).toLocaleDateString()}</td>
                         <td>
                           <div className="d-flex gap-1 flex-wrap">
@@ -267,7 +269,7 @@ export default function MembershipsPage() {
         show={!!suspendTarget}
         title="Suspend Membership"
         message={`Suspend ${suspendTarget?.user_full_name}'s membership in ${suspendTarget?.equb_name}?`}
-        confirmLabel="Suspend"
+        confirmLabel={t('memberships.suspend')}
         confirmStyle="warning"
         isLoading={actionSaving}
         onConfirm={handleSuspend}

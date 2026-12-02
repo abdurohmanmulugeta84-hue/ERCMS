@@ -7,9 +7,10 @@ Endpoints:
   GET    /api/equbs/my/            — list Equbs created by the logged-in organizer
   GET    /api/equbs/<pk>/          — retrieve Equb detail (all authenticated users)
   PATCH  /api/equbs/<pk>/          — update Equb info (Organizer who owns it / Admin)
+  DELETE /api/equbs/<pk>/          — delete an Equb (Organizer who owns it / Admin, only Draft)
   PATCH  /api/equbs/<pk>/status/   — change status only (Organizer who owns it / Admin)
 """
-from django.db.models import Count
+from django.db.models import Count, Q, Q
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -17,7 +18,7 @@ from rest_framework.views import APIView
 
 from accounts.permissions import IsAdministrator, IsOrganizer, IsAdminOrOrganizer
 from auditing.utils import write_audit_log
-from .models import Equb
+from .models import Equb, EqubStatus
 from .serializers import (
     EqubDetailSerializer,
     EqubListSerializer,
@@ -28,7 +29,6 @@ from .serializers import (
 
 def _equb_queryset():
     """Annotate queryset with approved member count for list/detail views."""
-    from django.db.models import Q
     return Equb.objects.annotate(
         approved_member_count=Count(
             "memberships",
@@ -135,6 +135,37 @@ class EqubDetailUpdateView(APIView):
             return Response(EqubDetailSerializer(equb).data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+    def delete(self, request, pk):
+        equb = self._get_equb(pk)
+        if equb is None:
+            return Response({"detail": "Equb not found."}, status=status.HTTP_404_NOT_FOUND)
+        if not self._check_write_permission(request, equb):
+            return Response(
+                {"detail": "You do not have permission to delete this Equb."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if equb.status not in (EqubStatus.DRAFT, EqubStatus.CANCELLED, EqubStatus.COMPLETED):
+            return Response(
+                {"detail": "Only Draft, Cancelled, or Completed Equbs can be deleted."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        # Organizers can only delete their own Draft/Cancelled Equbs; not Completed ones
+        if not request.user.is_admin and equb.status == EqubStatus.COMPLETED:
+            return Response(
+                {"detail": "Organizers cannot delete Completed Equbs. Contact an Administrator."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        equb_name = equb.name
+        equb.delete()
+        write_audit_log(
+            actor=request.user,
+            action="equb_deleted",
+            model_name="Equb",
+            object_id=str(pk),
+            detail={"name": equb_name},
+        )
+        return Response({"detail": f"'{equb_name}' deleted successfully."}, status=status.HTTP_200_OK)
+
 
 class EqubStatusUpdateView(APIView):
     """
@@ -158,7 +189,12 @@ class EqubStatusUpdateView(APIView):
             )
 
         old_status = equb.status
-        serializer = EqubStatusUpdateSerializer(equb, data=request.data, partial=True)
+        serializer = EqubStatusUpdateSerializer(
+            equb,
+            data=request.data,
+            partial=True,
+            context={"is_admin": request.user.is_admin},
+        )
         if serializer.is_valid():
             equb = serializer.save()
             write_audit_log(
@@ -168,5 +204,6 @@ class EqubStatusUpdateView(APIView):
                 object_id=str(equb.pk),
                 detail={"from": old_status, "to": equb.status},
             )
-            return Response(EqubListSerializer(equb).data)
+            refreshed = _equb_queryset().get(pk=equb.pk)
+            return Response(EqubDetailSerializer(refreshed).data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
