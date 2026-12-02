@@ -1,0 +1,28 @@
+services:
+  # ── Django Backend ──────────────────────────────────────────────────────
+  - type: web
+    name: ercms-backend
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput --settings=config.settings.production && python manage.py migrate --settings=config.settings.production
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: PYTHON_VERSION
+        value: "3.11.0"
+      # Set the remaining vars manually in the Render dashboard:
+      # ALLOWED_HOSTS, DATABASE_URL, CORS_ALLOWED_ORIGINS,
+      # CSRF_TRUSTED_ORIGINS, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD,
+      # DEFAULT_FROM_EMAIL, CHAPA_SECRET_KEY, CHAPA_PUBLIC_KEY,
+      # MPESA_*, BACKEND_BASE_URL
+
+  # ── PostgreSQL Database ─────────────────────────────────────────────────
+databases:
+  - name: ercms-db
+    databaseName: ercms
+    user: ercms

@@ -4,3 +4,15 @@ django-cors-headers==4.4.0
 python-decouple==3.8
 Pillow>=11.0
 requests>=2.32
+
+# Production server
+gunicorn>=21.2
+
+# Serve static files without a separate web server
+whitenoise>=6.6
+
+# PostgreSQL adapter (Render uses PostgreSQL)
+psycopg2-binary>=2.9
+
+# Parse DATABASE_URL from Render
+dj-database-url>=2.1

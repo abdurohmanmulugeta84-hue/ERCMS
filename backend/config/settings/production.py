@@ -1,34 +1,32 @@
 """
-Production settings.
-PostgreSQL, SMTP email, strict security headers.
-Requires these additional environment variables:
-  DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT
-  EMAIL_HOST, EMAIL_PORT, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD, EMAIL_USE_TLS
+Production settings — used on Render.
+
+Render provides a single DATABASE_URL environment variable.
+All other secrets come from Render environment variables.
 """
-from decouple import config  # noqa: F401
+import dj_database_url
+from decouple import config
 from .base import *  # noqa: F403
 
 # ---------------------------------------------------------------------------
-# Debug — always off in production
+# Debug — always False in production
 # ---------------------------------------------------------------------------
 DEBUG = False
 
 # ---------------------------------------------------------------------------
-# Database — PostgreSQL
+# Database — Render PostgreSQL via DATABASE_URL
 # ---------------------------------------------------------------------------
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": config("DB_NAME"),
-        "USER": config("DB_USER"),
-        "PASSWORD": config("DB_PASSWORD"),
-        "HOST": config("DB_HOST", default="localhost"),
-        "PORT": config("DB_PORT", default="5432"),
-    }
+    "default": dj_database_url.config(
+        default=config("DATABASE_URL"),
+        conn_max_age=600,
+        ssl_require=True,
+    )
 }
 
 # ---------------------------------------------------------------------------
-# CORS — set ALLOWED_CORS_ORIGINS in the production .env
+# CORS + CSRF — set these in the Render dashboard
+# Example: https://ercms.vercel.app
 # ---------------------------------------------------------------------------
 CORS_ALLOWED_ORIGINS = config(
     "CORS_ALLOWED_ORIGINS",
@@ -44,23 +42,49 @@ CSRF_TRUSTED_ORIGINS = config(
 )
 
 # ---------------------------------------------------------------------------
-# Email — SMTP
+# Static files — WhiteNoise serves them directly from Gunicorn
 # ---------------------------------------------------------------------------
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = config("EMAIL_HOST")
-EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
-EMAIL_HOST_USER = config("EMAIL_HOST_USER")
-EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD")
-EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
+MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",   # ← serves static files
+] + MIDDLEWARE[2:]  # noqa: F405
+
+STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+
+# ---------------------------------------------------------------------------
+# Email — Gmail SMTP (same as development)
+# ---------------------------------------------------------------------------
+EMAIL_BACKEND     = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST        = "smtp.gmail.com"
+EMAIL_PORT        = 587
+EMAIL_USE_TLS     = True
+EMAIL_HOST_USER   = config("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
+DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default=EMAIL_HOST_USER)
+
+# ---------------------------------------------------------------------------
+# Payment gateways
+# ---------------------------------------------------------------------------
+CHAPA_SECRET_KEY = config("CHAPA_SECRET_KEY", default="")
+CHAPA_PUBLIC_KEY = config("CHAPA_PUBLIC_KEY", default="")
+BACKEND_BASE_URL = config("BACKEND_BASE_URL", default="")
+
+MPESA_CONSUMER_KEY    = config("MPESA_CONSUMER_KEY",    default="")
+MPESA_CONSUMER_SECRET = config("MPESA_CONSUMER_SECRET", default="")
+MPESA_SHORTCODE       = config("MPESA_SHORTCODE",       default="174379")
+MPESA_PASSKEY         = config("MPESA_PASSKEY",         default="")
+MPESA_ENVIRONMENT     = config("MPESA_ENVIRONMENT",     default="sandbox")
 
 # ---------------------------------------------------------------------------
 # Security headers
 # ---------------------------------------------------------------------------
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
-SECURE_BROWSER_XSS_FILTER = True
-SECURE_CONTENT_TYPE_NOSNIFF = True
-X_FRAME_OPTIONS = "DENY"
-SECURE_HSTS_SECONDS = 31536000
+SESSION_COOKIE_SECURE        = True
+CSRF_COOKIE_SECURE           = True
+SECURE_BROWSER_XSS_FILTER    = True
+SECURE_CONTENT_TYPE_NOSNIFF  = True
+X_FRAME_OPTIONS              = "DENY"
+SECURE_HSTS_SECONDS          = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-SECURE_HSTS_PRELOAD = True
+SECURE_HSTS_PRELOAD          = True
+SECURE_PROXY_SSL_HEADER      = ("HTTP_X_FORWARDED_PROTO", "https")
