@@ -17,9 +17,13 @@ def health_check(request):
     """
     GET /api/health/
     Returns a 200 response with basic system status.
-    Also ensures the CSRF cookie is set on the client.
+    Sets the CSRF cookie AND returns the token in the JSON body so the
+    React frontend can use it cross-origin (SameSite=None cookies are
+    not readable via document.cookie from a different origin).
     """
-    return JsonResponse({"status": "ok", "version": "1.0"})
+    from django.middleware.csrf import get_token
+    csrf_token = get_token(request)
+    return JsonResponse({"status": "ok", "version": "1.0", "csrfToken": csrf_token})
 
 
 def root_info(request):
