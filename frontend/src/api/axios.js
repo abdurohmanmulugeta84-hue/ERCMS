@@ -1,6 +1,6 @@
 /**
  * Configured Axios instance for the ERCMS API.
- * v3 — Token Authentication (DRF TokenAuthentication)
+ * v4 — Token Authentication (DRF TokenAuthentication)
  *
  * Token stored in localStorage, sent as: Authorization: Token <key>
  * Works cross-origin (Vercel ↔ Render) — no cookies, no CSRF.
@@ -17,6 +17,7 @@ if (import.meta.env.PROD && !import.meta.env.VITE_API_BASE_URL) {
 const apiClient = axios.create({
   baseURL: BASE_URL,
   withCredentials: false,          // token auth — no cookies needed
+  timeout: 30000,                  // 30s — handles Render free tier cold starts
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -46,7 +47,9 @@ export function setStoredToken(token) {
 }
 
 // Endpoints that must NOT receive an Authorization header.
-// Sending a stale/invalid token to these causes 401 even though they are AllowAny.
+// Sending a stale/invalid token to these would cause 401 even though
+// they are declared AllowAny — DRF raises 401 on a malformed/expired
+// token header before it even checks the view's permission_classes.
 const NO_AUTH_ENDPOINTS = [
   '/auth/login/',
   '/auth/register/',
@@ -56,33 +59,33 @@ const NO_AUTH_ENDPOINTS = [
   '/health/',
 ];
 
-// ── Request interceptor — attach token on every request ───────────────────
+// ── Request interceptor — attach token on protected requests only ──────────
 
 apiClient.interceptors.request.use(config => {
   const token = getStoredToken();
   const url = config.url || '';
-  const isAuthEndpoint = NO_AUTH_ENDPOINTS.some(ep => url.endsWith(ep));
-  if (token && !isAuthEndpoint) {
+  const isPublicEndpoint = NO_AUTH_ENDPOINTS.some(ep => url.includes(ep));
+  if (token && !isPublicEndpoint) {
     config.headers['Authorization'] = `Token ${token}`;
   }
   return config;
 });
 
-// ── Response interceptor — clear stale token on 401 ──────────────────────
+// ── Response interceptor ───────────────────────────────────────────────────
+// Only clear the token on 401. Never auto-redirect here — that is the
+// AuthContext's job. Auto-redirecting from an interceptor causes race
+// conditions during the mount-time session restore (refresh logout bug).
 
 apiClient.interceptors.response.use(
   response => response,
   error => {
     if (error.response?.status === 401) {
       const url = error.config?.url || '';
-      const isAuthEndpoint = NO_AUTH_ENDPOINTS.some(ep => url.endsWith(ep));
-      // Only force-logout on 401s from protected endpoints, not from login itself
-      if (!isAuthEndpoint) {
+      const isPublicEndpoint = NO_AUTH_ENDPOINTS.some(ep => url.includes(ep));
+      // Only wipe the token for protected endpoints — a 401 on /auth/login/
+      // means wrong credentials, not a stale token.
+      if (!isPublicEndpoint) {
         setStoredToken(null);
-        // Redirect to home/login page — avoid redirect loops on the landing page
-        if (window.location.pathname !== '/') {
-          window.location.href = '/';
-        }
       }
     }
     return Promise.reject(error);
@@ -90,5 +93,3 @@ apiClient.interceptors.response.use(
 );
 
 export default apiClient;
-
-// build: 2026-12-02-v4-force-hash-change

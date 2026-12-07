@@ -12,6 +12,7 @@
 import React from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { getStoredToken } from '../api/axios';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 
 export default function PrivateRoute({ allowedRoles }) {
@@ -23,6 +24,17 @@ export default function PrivateRoute({ allowedRoles }) {
     return (
       <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '100vh' }}>
         <LoadingSpinner message="Loading…" />
+      </div>
+    );
+  }
+
+  // If loading finished but user is null, check if a token still exists in
+  // localStorage. If it does, it means the session restore is still retrying
+  // (Render cold start). Show spinner instead of redirecting.
+  if (!user && getStoredToken()) {
+    return (
+      <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '100vh' }}>
+        <LoadingSpinner message="Connecting to server…" />
       </div>
     );
   }
