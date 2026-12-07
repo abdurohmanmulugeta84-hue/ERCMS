@@ -45,11 +45,24 @@ export function setStoredToken(token) {
   }
 }
 
+// Endpoints that must NOT receive an Authorization header.
+// Sending a stale/invalid token to these causes 401 even though they are AllowAny.
+const NO_AUTH_ENDPOINTS = [
+  '/auth/login/',
+  '/auth/register/',
+  '/auth/forgot-password/',
+  '/auth/verify-otp/',
+  '/auth/reset-password/',
+  '/health/',
+];
+
 // ── Request interceptor — attach token on every request ───────────────────
 
 apiClient.interceptors.request.use(config => {
   const token = getStoredToken();
-  if (token) {
+  const url = config.url || '';
+  const isAuthEndpoint = NO_AUTH_ENDPOINTS.some(ep => url.endsWith(ep));
+  if (token && !isAuthEndpoint) {
     config.headers['Authorization'] = `Token ${token}`;
   }
   return config;
@@ -61,7 +74,16 @@ apiClient.interceptors.response.use(
   response => response,
   error => {
     if (error.response?.status === 401) {
-      setStoredToken(null);
+      const url = error.config?.url || '';
+      const isAuthEndpoint = NO_AUTH_ENDPOINTS.some(ep => url.endsWith(ep));
+      // Only force-logout on 401s from protected endpoints, not from login itself
+      if (!isAuthEndpoint) {
+        setStoredToken(null);
+        // Redirect to home/login page — avoid redirect loops on the landing page
+        if (window.location.pathname !== '/') {
+          window.location.href = '/';
+        }
+      }
     }
     return Promise.reject(error);
   }
