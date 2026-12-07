@@ -1,0 +1,6 @@
+# Ensure shell scripts always use LF line endings in the repo
+# so they work correctly inside Linux Docker containers
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf

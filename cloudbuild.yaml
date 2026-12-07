@@ -1,0 +1,52 @@
+# cloudbuild.yaml — builds and deploys the ERCMS backend to Cloud Run
+# Triggered automatically on push to main branch.
+#
+# Setup required (once):
+#   1. Enable Cloud Build, Cloud Run, Artifact Registry APIs in Google Cloud Console
+#   2. Connect your GitHub repo in Cloud Build → Triggers
+#   3. Grant Cloud Build service account the Cloud Run Admin + Service Account User roles
+#   4. Set all substitution variables in the trigger configuration
+
+steps:
+  # Step 1: Build the Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - '$_REGION-docker.pkg.dev/$PROJECT_ID/ercms/backend:$COMMIT_SHA'
+      - '-t'
+      - '$_REGION-docker.pkg.dev/$PROJECT_ID/ercms/backend:latest'
+      - './backend'
+
+  # Step 2: Push to Artifact Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - '--all-tags'
+      - '$_REGION-docker.pkg.dev/$PROJECT_ID/ercms/backend'
+
+  # Step 3: Deploy to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'ercms-backend'
+      - '--image=$_REGION-docker.pkg.dev/$PROJECT_ID/ercms/backend:$COMMIT_SHA'
+      - '--region=$_REGION'
+      - '--platform=managed'
+      - '--allow-unauthenticated'
+      - '--min-instances=1'
+      - '--max-instances=3'
+      - '--memory=512Mi'
+      - '--cpu=1'
+      - '--timeout=120'
+      - '--port=8080'
+      - '--set-env-vars=DJANGO_SETTINGS_MODULE=config.settings.production'
+
+substitutions:
+  _REGION: us-central1   # change to your preferred region
+
+images:
+  - '$_REGION-docker.pkg.dev/$PROJECT_ID/ercms/backend:$COMMIT_SHA'
+  - '$_REGION-docker.pkg.dev/$PROJECT_ID/ercms/backend:latest'
