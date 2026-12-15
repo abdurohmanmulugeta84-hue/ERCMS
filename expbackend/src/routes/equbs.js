@@ -1,11 +1,12 @@
 /**
- * Equbs routes — mirrors Django equbs/views.py
+ * Equbs routes — mirrors Django equbs/views.py exactly
  *
  * GET    /api/equbs/              — list (all authenticated users)
+ * GET    /api/equbs/my/           — list organizer's own equbs (organizer/admin)
  * POST   /api/equbs/              — create (organizer/admin)
  * GET    /api/equbs/:id/          — detail (all authenticated)
  * PATCH  /api/equbs/:id/          — update (owner organizer/admin)
- * DELETE /api/equbs/:id/          — delete (admin only, completed equbs)
+ * DELETE /api/equbs/:id/          — delete (organizer/admin — draft/cancelled; admin-only for completed)
  * PATCH  /api/equbs/:id/status/   — change status (organizer/admin)
  */
 const router = require('express').Router();
@@ -39,7 +40,7 @@ function fmtEqub(e) {
 router.get('/', requireAuth, async (req, res) => {
   const where = {};
   if (req.query.status) where.status = req.query.status;
-  if (req.user.role === 'organizer') where.organizerId = req.user.id;
+  // All roles see all equbs (organizer filter removed — matches Django behaviour)
 
   const equbs = await prisma.equb.findMany({
     where,
@@ -55,6 +56,22 @@ router.get('/', requireAuth, async (req, res) => {
     _organizer: e.organizer,
     _memberCount: e._count.memberships,
   })));
+});
+
+// ── GET /my/ (organizer/admin) ────────────────────────────────────────────────
+router.get('/my/', requireAuth, async (req, res) => {
+  if (!['admin', 'organizer'].includes(req.user.role)) {
+    return res.status(403).json({ detail: 'Only organizers and admins can access this endpoint.' });
+  }
+  const equbs = await prisma.equb.findMany({
+    where: { organizerId: req.user.id },
+    include: {
+      organizer: true,
+      _count: { select: { memberships: { where: { status: 'approved' } } } },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+  res.json(equbs.map(e => fmtEqub({ ...e, _organizer: e.organizer, _memberCount: e._count.memberships })));
 });
 
 // ── POST / ────────────────────────────────────────────────────────────────────
@@ -133,17 +150,34 @@ router.patch('/:id/', requireAuth, async (req, res) => {
   res.json(fmtEqub({ ...updated, _organizer: updated.organizer }));
 });
 
-// ── DELETE /:id/ (admin only, completed equbs) ────────────────────────────────
+// ── DELETE /:id/ (organizer owns it for draft/cancelled; admin for completed) ─
 router.delete('/:id/', requireAuth, async (req, res) => {
-  if (req.user.role !== 'admin') return res.status(403).json({ detail: 'Only admins can delete Equbs.' });
+  if (!['admin', 'organizer'].includes(req.user.role)) {
+    return res.status(403).json({ detail: 'Only organizers and admins can delete Equbs.' });
+  }
   const equb = await prisma.equb.findUnique({ where: { id: Number(req.params.id) } });
   if (!equb) return res.status(404).json({ detail: 'Equb not found.' });
-  if (!['completed', 'cancelled'].includes(equb.status)) {
-    return res.status(400).json({ detail: 'Only completed or cancelled Equbs can be deleted.' });
+
+  const isOwner = equb.organizerId === req.user.id;
+  const isAdmin = req.user.role === 'admin';
+
+  if (!isAdmin && !isOwner) {
+    return res.status(403).json({ detail: 'You do not have permission to delete this Equb.' });
   }
+
+  const deletableStatuses = ['draft', 'cancelled', 'completed'];
+  if (!deletableStatuses.includes(equb.status)) {
+    return res.status(400).json({ detail: 'Only Draft, Cancelled, or Completed Equbs can be deleted.' });
+  }
+
+  // Organizers cannot delete completed Equbs — admin only
+  if (!isAdmin && equb.status === 'completed') {
+    return res.status(403).json({ detail: 'Organizers cannot delete Completed Equbs. Contact an Administrator.' });
+  }
+
   await prisma.equb.delete({ where: { id: equb.id } });
   await writeAuditLog({ actor: req.user, action: 'delete', modelName: 'Equb', objectId: equb.id, details: { name: equb.name } });
-  res.json({ detail: `${equb.name} deleted successfully.` });
+  res.json({ detail: `'${equb.name}' deleted successfully.` });
 });
 
 // ── PATCH /:id/status/ ────────────────────────────────────────────────────────

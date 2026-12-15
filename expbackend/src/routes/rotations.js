@@ -52,6 +52,17 @@ const ENTRY_INCLUDE = {
   payout:     true,
 };
 
+/** Organizers may only manage schedules/entries of Equbs they organise. */
+async function canManageSchedule(user, scheduleId) {
+  if (user.role === 'admin') return true;
+  if (user.role !== 'organizer') return false;
+  const sched = await prisma.rotationSchedule.findUnique({
+    where:   { id: scheduleId },
+    include: { equb: true },
+  });
+  return !!sched && sched.equb.organizerId === user.id;
+}
+
 // ── GET / ─────────────────────────────────────────────────────────────────────
 router.get('/', requireAuth, async (req, res) => {
   const where = {};
@@ -87,6 +98,12 @@ router.post('/', requireAuth, async (req, res) => {
   }
   const { equb, title, notes } = req.body;
   if (!equb || !title) return res.status(400).json({ detail: 'equb and title are required.' });
+
+  const equbObj = await prisma.equb.findUnique({ where: { id: Number(equb) } });
+  if (!equbObj) return res.status(404).json({ detail: 'Equb not found.' });
+  if (req.user.role === 'organizer' && equbObj.organizerId !== req.user.id) {
+    return res.status(403).json({ detail: 'You can only create schedules for your own Equbs.' });
+  }
 
   const schedule = await prisma.rotationSchedule.create({
     data: { equbId: Number(equb), title, notes: notes || '', createdById: req.user.id },
@@ -144,6 +161,9 @@ router.post('/:id/entries/', requireAuth, async (req, res) => {
   if (!['admin', 'organizer'].includes(req.user.role)) return res.status(403).json({ detail: 'Permission denied.' });
   const schedule = await prisma.rotationSchedule.findUnique({ where: { id: Number(req.params.id) } });
   if (!schedule) return res.status(404).json({ detail: 'Schedule not found.' });
+  if (!(await canManageSchedule(req.user, schedule.id))) {
+    return res.status(403).json({ detail: 'You can only manage entries for your own Equbs.' });
+  }
 
   const { membership, position, expected_payout_date, notes } = req.body;
   if (!membership || !position) return res.status(400).json({ detail: 'membership and position are required.' });
@@ -164,6 +184,9 @@ router.post('/:id/entries/', requireAuth, async (req, res) => {
 // ── PATCH /:id/entries/:eid/ ──────────────────────────────────────────────────
 router.patch('/:id/entries/:eid/', requireAuth, async (req, res) => {
   if (!['admin', 'organizer'].includes(req.user.role)) return res.status(403).json({ detail: 'Permission denied.' });
+  if (!(await canManageSchedule(req.user, Number(req.params.id)))) {
+    return res.status(403).json({ detail: 'You can only manage entries for your own Equbs.' });
+  }
   const entry = await prisma.rotationEntry.findUnique({
     where: { id: Number(req.params.eid) },
     include: ENTRY_INCLUDE,

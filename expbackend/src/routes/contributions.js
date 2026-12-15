@@ -75,6 +75,11 @@ router.get('/', requireAuth, async (req, res) => {
   if (req.user.role === 'member') {
     const memberships = await prisma.membership.findMany({ where: { userId: req.user.id }, select: { id: true } });
     where.membershipId = { in: memberships.map(m => m.id) };
+  } else if (req.user.role === 'organizer') {
+    // Organizers see contributions from their own Equbs only
+    const myEqubs = await prisma.equb.findMany({ where: { organizerId: req.user.id }, select: { id: true } });
+    const scope = myEqubs.map(e => e.id);
+    where.equbId = where.equbId && scope.includes(where.equbId) ? where.equbId : { in: scope };
   }
 
   const items = await prisma.contribution.findMany({
@@ -134,9 +139,10 @@ router.post('/', requireAuth, async (req, res) => {
 // ── GET /outstanding/ ─────────────────────────────────────────────────────────
 router.get('/outstanding/', requireAuth, async (req, res) => {
   if (!['admin', 'organizer', 'treasurer'].includes(req.user.role)) {
-    return res.status(403).json({ detail: 'Permission denied.' });
+    return res.status(403).json({ detail: 'Members cannot view outstanding contribution reports.' });
   }
   const equbId = req.query.equb;
+  const period = req.query.period;
   if (!equbId) return res.status(400).json({ detail: "Query parameter 'equb' is required." });
 
   const memberships = await prisma.membership.findMany({
@@ -144,6 +150,23 @@ router.get('/outstanding/', requireAuth, async (req, res) => {
     include: { user: true },
   });
 
+  if (period) {
+    // Members who have NOT submitted a verified contribution for this period
+    const paidMemberIds = (await prisma.contribution.findMany({
+      where:  { equbId: Number(equbId), periodLabel: period, status: 'verified' },
+      select: { membership: { select: { userId: true } } },
+    })).map(c => c.membership.userId);
+
+    const outstanding = memberships.filter(m => !paidMemberIds.includes(m.userId));
+    return res.json(outstanding.map(m => ({
+      membership_id: m.id,
+      user_id:       m.userId,
+      member_name:   `${m.user.firstName} ${m.user.lastName}`.trim() || m.user.username,
+      member_email:  m.user.email,
+    })));
+  }
+
+  // No period filter — return all approved members
   const result = await Promise.all(memberships.map(async mem => {
     const contribs = await prisma.contribution.findMany({ where: { membershipId: mem.id } });
     const verified = contribs.filter(c => c.status === 'verified').length;
@@ -255,3 +278,38 @@ router.post('/:id/payment/', requireAuth, async (req, res) => {
 });
 
 module.exports = router;
+
+// ── Payments sub-router at /api/contributions/payments/ ───────────────────────
+// Django has GET /api/payments/ and GET /api/payments/:id/ — mirrored here
+
+router.get('/payments/', requireAuth, async (req, res) => {
+  let where = {};
+  if (req.query.equb) where.contribution = { equbId: Number(req.query.equb) };
+
+  if (req.user.role === 'member') {
+    // Members see only payments on their own contributions
+    const memberships = await prisma.membership.findMany({ where: { userId: req.user.id }, select: { id: true } });
+    where.contribution = { membershipId: { in: memberships.map(m => m.id) } };
+  }
+
+  const items = await prisma.payment.findMany({
+    where,
+    include: { recordedBy: true, contribution: { include: { membership: { include: { user: true } }, equb: true } } },
+    orderBy: { createdAt: 'desc' },
+  });
+  res.json(items.map(fmtPayment));
+});
+
+router.get('/payments/:id/', requireAuth, async (req, res) => {
+  const p = await prisma.payment.findUnique({
+    where:   { id: Number(req.params.id) },
+    include: { recordedBy: true, contribution: { include: { membership: { include: { user: true } } } } },
+  });
+  if (!p) return res.status(404).json({ detail: 'Payment not found.' });
+
+  // Members can only view their own payments
+  if (req.user.role === 'member' && p.contribution?.membership?.userId !== req.user.id) {
+    return res.status(403).json({ detail: 'Permission denied.' });
+  }
+  res.json(fmtPayment(p));
+});

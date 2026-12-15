@@ -6,11 +6,17 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
+    "test": "jest --runInBand --forceExit",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:push": "prisma db push",
     "db:seed": "node src/seed.js",
     "build": "prisma generate"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testTimeout": 30000,
+    "setupFiles": ["dotenv/config"]
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

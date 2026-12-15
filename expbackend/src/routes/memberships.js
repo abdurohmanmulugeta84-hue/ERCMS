@@ -120,6 +120,11 @@ router.post('/:id/review/', requireAuth, async (req, res) => {
   });
   if (!m) return res.status(404).json({ detail: 'Membership not found.' });
 
+  // Organizers may only review memberships in Equbs they organise
+  if (req.user.role === 'organizer' && m.equb.organizerId !== req.user.id) {
+    return res.status(403).json({ detail: 'You can only review memberships for your own Equbs.' });
+  }
+
   const { decision, review_note } = req.body;
   const VALID = ['approved', 'rejected', 'suspended', 'exited'];
   if (!VALID.includes(decision)) {

@@ -41,8 +41,32 @@ const INCLUDE = { equb: true, attendances: { include: { user: true } } };
 // ── GET / ─────────────────────────────────────────────────────────────────────
 router.get('/', requireAuth, async (req, res) => {
   const where = {};
-  if (req.query.equb)   where.equbId = Number(req.query.equb);
-  if (req.query.status) where.status = req.query.status;
+  if (req.query.equb) where.equbId = Number(req.query.equb);
+
+  // Role scoping — mirrors Django
+  if (req.user.role === 'organizer') {
+    const myEqubs = await prisma.equb.findMany({ where: { organizerId: req.user.id }, select: { id: true } });
+    const scope = myEqubs.map(e => e.id);
+    if (where.equbId) {
+      // intersect with requested equb
+      where.equbId = scope.includes(where.equbId) ? where.equbId : -1;
+    } else {
+      where.equbId = { in: scope };
+    }
+  } else if (req.user.role === 'member') {
+    // Members see only meetings of equbs where they hold approved membership
+    const memberships = await prisma.membership.findMany({
+      where: { userId: req.user.id, status: 'approved' },
+      select: { equbId: true },
+    });
+    const scope = memberships.map(m => m.equbId);
+    if (where.equbId) {
+      where.equbId = scope.includes(where.equbId) ? where.equbId : -1;
+    } else {
+      where.equbId = { in: scope };
+    }
+  }
+
   const items = await prisma.meeting.findMany({ where, include: INCLUDE, orderBy: { scheduledAt: 'desc' } });
   res.json(items.map(fmtMeeting));
 });
@@ -52,6 +76,12 @@ router.post('/', requireAuth, async (req, res) => {
   if (!['admin', 'organizer'].includes(req.user.role)) return res.status(403).json({ detail: 'Permission denied.' });
   const { equb, title, scheduled_at, location, details } = req.body;
   if (!equb || !title || !scheduled_at) return res.status(400).json({ detail: 'equb, title and scheduled_at are required.' });
+
+  const equbObj = await prisma.equb.findUnique({ where: { id: Number(equb) } });
+  if (!equbObj) return res.status(404).json({ detail: 'Equb not found.' });
+  if (req.user.role === 'organizer' && equbObj.organizerId !== req.user.id) {
+    return res.status(403).json({ detail: 'You can only create meetings for your own Equbs.' });
+  }
 
   const meeting = await prisma.meeting.create({
     data: {
@@ -92,8 +122,11 @@ router.get('/:id/', requireAuth, async (req, res) => {
 // ── PATCH /:id/ ───────────────────────────────────────────────────────────────
 router.patch('/:id/', requireAuth, async (req, res) => {
   if (!['admin', 'organizer'].includes(req.user.role)) return res.status(403).json({ detail: 'Permission denied.' });
-  const m = await prisma.meeting.findUnique({ where: { id: Number(req.params.id) } });
+  const m = await prisma.meeting.findUnique({ where: { id: Number(req.params.id) }, include: { equb: true } });
   if (!m) return res.status(404).json({ detail: 'Meeting not found.' });
+  if (req.user.role === 'organizer' && m.equb.organizerId !== req.user.id) {
+    return res.status(403).json({ detail: 'Permission denied.' });
+  }
   const { title, scheduled_at, location, details } = req.body;
   const updated = await prisma.meeting.update({
     where: { id: m.id },
@@ -136,3 +169,22 @@ router.post('/:id/attendance/', requireAuth, async (req, res) => {
 });
 
 module.exports = router;
+
+// ── PATCH /:id/attendance/:aid/ — update single attendance record ─────────────
+router.patch('/:id/attendance/:aid/', requireAuth, async (req, res) => {
+  if (!['admin', 'organizer'].includes(req.user.role)) return res.status(403).json({ detail: 'Permission denied.' });
+  const att = await prisma.attendance.findFirst({
+    where: { id: Number(req.params.aid), meetingId: Number(req.params.id) },
+    include: { user: true },
+  });
+  if (!att) return res.status(404).json({ detail: 'Attendance record not found.' });
+  const { status } = req.body;
+  const VALID = ['present', 'absent', 'excused'];
+  if (status && !VALID.includes(status)) return res.status(400).json({ detail: `Invalid status.` });
+  const updated = await prisma.attendance.update({
+    where: { id: att.id },
+    data:  { ...(status !== undefined && { status }) },
+    include: { user: true },
+  });
+  res.json({ id: updated.id, user: updated.userId, user_name: `${updated.user.firstName} ${updated.user.lastName}`.trim() || updated.user.username, status: updated.status });
+});

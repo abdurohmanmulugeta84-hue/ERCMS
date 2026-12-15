@@ -52,6 +52,14 @@ router.post('/', requireAuth, async (req, res) => {
     return res.status(403).json({ detail: 'You can only submit withdrawal requests for your own membership.' });
   }
 
+  // Duplicate pending request rejected — mirrors Django serializer rule
+  const dup = await prisma.withdrawalRequest.findFirst({
+    where: { membershipId: mem.id, status: 'pending' },
+  });
+  if (dup) {
+    return res.status(400).json({ detail: 'A pending withdrawal request already exists for this membership.' });
+  }
+
   const wr = await prisma.withdrawalRequest.create({
     data: { membershipId: mem.id, userId: req.user.id, reason: reason || '' },
     include: INCLUDE,
@@ -74,6 +82,11 @@ router.post('/:id/review/', requireAuth, async (req, res) => {
   if (!['admin', 'organizer'].includes(req.user.role)) return res.status(403).json({ detail: 'Permission denied.' });
   const w = await prisma.withdrawalRequest.findUnique({ where: { id: Number(req.params.id) }, include: INCLUDE });
   if (!w) return res.status(404).json({ detail: 'Withdrawal request not found.' });
+
+  // Already-reviewed requests cannot be reviewed again — mirrors Django rule
+  if (w.status !== 'pending') {
+    return res.status(400).json({ detail: 'This withdrawal request has already been reviewed.' });
+  }
 
   const { decision, review_note } = req.body;
   if (!['approved', 'rejected'].includes(decision)) return res.status(400).json({ detail: "decision must be 'approved' or 'rejected'." });
