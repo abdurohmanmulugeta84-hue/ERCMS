@@ -1,0 +1,447 @@
+// Prisma schema for ERCMS — mirrors all Django models exactly
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Accounts ─────────────────────────────────────────────────────────────────
+
+enum Role {
+  admin
+  organizer
+  treasurer
+  member
+  auditor
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  username    String   @unique
+  email       String   @unique
+  firstName   String   @default("")
+  lastName    String   @default("")
+  phone       String   @default("")
+  password    String
+  role        Role     @default(member)
+  isActive    Boolean  @default(true)
+  isStaff     Boolean  @default(false)
+  isSuperuser Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  tokens              AuthToken[]
+  passwordResetTokens PasswordResetToken[]
+  organizedEqubs      Equb[]               @relation("OrganizerEqubs")
+  memberships         Membership[]
+  submittedContribs   Contribution[]       @relation("SubmittedContributions")
+  verifiedContribs    Contribution[]       @relation("VerifiedContributions")
+  recordedPayments    Payment[]
+  createdRotations    RotationSchedule[]
+  processedPayouts    Payout[]             @relation("ProcessedPayouts")
+  receivedPayouts     Payout[]             @relation("ReceivedPayouts")
+  attendances         Attendance[]
+  withdrawalRequests  WithdrawalRequest[]
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+
+  @@map("users")
+}
+
+model AuthToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@map("auth_tokens")
+}
+
+model PasswordResetToken {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  otp         String   @db.VarChar(6)
+  token       String   @unique @default(uuid())
+  otpVerified Boolean  @default(false)
+  isUsed      Boolean  @default(false)
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  @@map("password_reset_tokens")
+}
+
+// ── Equbs ─────────────────────────────────────────────────────────────────────
+
+enum EqubStatus {
+  draft
+  active
+  suspended
+  completed
+  cancelled
+}
+
+enum EqubFrequency {
+  weekly
+  biweekly
+  monthly
+}
+
+model Equb {
+  id                 Int           @id @default(autoincrement())
+  name               String
+  description        String        @default("")
+  contributionAmount Decimal       @db.Decimal(12, 2)
+  frequency          EqubFrequency @default(monthly)
+  maxMembers         Int           @default(0)
+  startDate          DateTime?
+  expectedEndDate    DateTime?
+  allowMultiple      Boolean       @default(false)
+  status             EqubStatus    @default(draft)
+  organizerId        Int
+  organizer          User          @relation("OrganizerEqubs", fields: [organizerId], references: [id])
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  memberships       Membership[]
+  contributions     Contribution[]
+  rotationSchedules RotationSchedule[]
+  payouts           Payout[]
+  meetings          Meeting[]
+
+  @@map("equbs")
+}
+
+// ── Memberships ───────────────────────────────────────────────────────────────
+
+enum MembershipStatus {
+  pending
+  approved
+  rejected
+  suspended
+  exited
+}
+
+model Membership {
+  id               Int              @id @default(autoincrement())
+  userId           Int
+  user             User             @relation(fields: [userId], references: [id])
+  equbId           Int
+  equb             Equb             @relation(fields: [equbId], references: [id])
+  status           MembershipStatus @default(pending)
+  rotationPosition Int?
+  reviewNote       String           @default("")
+  reviewedBy       Int?
+  reviewedAt       DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  contributions    Contribution[]
+  rotationEntries  RotationEntry[]
+  withdrawalRequests WithdrawalRequest[]
+
+  @@unique([userId, equbId])
+  @@map("memberships")
+}
+
+// ── Contributions ─────────────────────────────────────────────────────────────
+
+enum ContributionStatus {
+  submitted
+  verified
+  rejected
+  outstanding
+}
+
+enum PaymentMethod {
+  cash
+  bank_transfer
+  mpesa
+  chapa
+  other
+}
+
+enum PaymentStatus {
+  pending
+  completed
+  failed
+  reversed
+}
+
+model Contribution {
+  id                   Int                @id @default(autoincrement())
+  membershipId         Int
+  membership           Membership         @relation(fields: [membershipId], references: [id])
+  equbId               Int
+  equb                 Equb               @relation(fields: [equbId], references: [id])
+  amount               Decimal            @db.Decimal(12, 2)
+  periodLabel          String             @db.VarChar(50)
+  transactionReference String             @unique
+  status               ContributionStatus @default(submitted)
+  submittedById        Int
+  submittedBy          User               @relation("SubmittedContributions", fields: [submittedById], references: [id])
+  notes                String             @default("")
+  verifiedById         Int?
+  verifiedBy           User?              @relation("VerifiedContributions", fields: [verifiedById], references: [id])
+  verifiedAt           DateTime?
+  verificationNote     String             @default("")
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  payments Payment[]
+
+  @@unique([membershipId, periodLabel])
+  @@map("contributions")
+}
+
+model Payment {
+  id               Int           @id @default(autoincrement())
+  contributionId   Int
+  contribution     Contribution  @relation(fields: [contributionId], references: [id])
+  amount           Decimal       @db.Decimal(12, 2)
+  method           PaymentMethod @default(cash)
+  status           PaymentStatus @default(pending)
+  gatewayReference String        @default("")
+  paymentReference String        @unique
+  recordedById     Int
+  recordedBy       User          @relation(fields: [recordedById], references: [id])
+  notes            String        @default("")
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@map("payments")
+}
+
+// ── Rotations ─────────────────────────────────────────────────────────────────
+
+enum RotationScheduleStatus {
+  draft
+  active
+  completed
+  cancelled
+}
+
+enum RotationEntryStatus {
+  pending
+  scheduled
+  completed
+  skipped
+}
+
+model RotationSchedule {
+  id          Int                    @id @default(autoincrement())
+  equbId      Int
+  equb        Equb                   @relation(fields: [equbId], references: [id])
+  title       String
+  status      RotationScheduleStatus @default(draft)
+  notes       String                 @default("")
+  createdById Int
+  createdBy   User                   @relation(fields: [createdById], references: [id])
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+
+  entries RotationEntry[]
+
+  @@map("rotation_schedules")
+}
+
+model RotationEntry {
+  id                 Int                 @id @default(autoincrement())
+  scheduleId         Int
+  schedule           RotationSchedule    @relation(fields: [scheduleId], references: [id])
+  membershipId       Int
+  membership         Membership          @relation(fields: [membershipId], references: [id])
+  position           Int
+  expectedPayoutDate DateTime?
+  status             RotationEntryStatus @default(pending)
+  notes              String              @default("")
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  payout Payout?
+
+  @@unique([scheduleId, position])
+  @@unique([scheduleId, membershipId])
+  @@map("rotation_entries")
+}
+
+// ── Payouts ───────────────────────────────────────────────────────────────────
+
+enum PayoutStatus {
+  scheduled
+  processed
+  cancelled
+}
+
+model Payout {
+  id               Int          @id @default(autoincrement())
+  rotationEntryId  Int          @unique
+  rotationEntry    RotationEntry @relation(fields: [rotationEntryId], references: [id])
+  equbId           Int
+  equb             Equb          @relation(fields: [equbId], references: [id])
+  recipientId      Int
+  recipient        User          @relation("ReceivedPayouts", fields: [recipientId], references: [id])
+  amount           Decimal       @db.Decimal(14, 2)
+  payoutReference  String        @unique
+  status           PayoutStatus  @default(scheduled)
+  method           String        @default("cash")
+  gatewayReference String        @default("")
+  processedById    Int?
+  processedBy      User?         @relation("ProcessedPayouts", fields: [processedById], references: [id])
+  processedAt      DateTime?
+  notes            String        @default("")
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@map("payouts")
+}
+
+// ── Meetings ──────────────────────────────────────────────────────────────────
+
+enum MeetingStatus {
+  upcoming
+  completed
+  cancelled
+}
+
+model Meeting {
+  id          Int           @id @default(autoincrement())
+  equbId      Int
+  equb        Equb          @relation(fields: [equbId], references: [id])
+  title       String
+  scheduledAt DateTime
+  location    String        @default("")
+  details     String        @default("")
+  status      MeetingStatus @default(upcoming)
+  createdById Int
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  attendances Attendance[]
+
+  @@map("meetings")
+}
+
+enum AttendanceStatus {
+  present
+  absent
+  excused
+}
+
+model Attendance {
+  id        Int              @id @default(autoincrement())
+  meetingId Int
+  meeting   Meeting          @relation(fields: [meetingId], references: [id])
+  userId    Int
+  user      User             @relation(fields: [userId], references: [id])
+  status    AttendanceStatus @default(absent)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@unique([meetingId, userId])
+  @@map("attendances")
+}
+
+// ── Withdrawals ───────────────────────────────────────────────────────────────
+
+enum WithdrawalStatus {
+  pending
+  approved
+  rejected
+}
+
+model WithdrawalRequest {
+  id           Int              @id @default(autoincrement())
+  membershipId Int
+  membership   Membership       @relation(fields: [membershipId], references: [id])
+  userId       Int
+  user         User             @relation(fields: [userId], references: [id])
+  reason       String           @default("")
+  status       WithdrawalStatus @default(pending)
+  reviewNote   String           @default("")
+  reviewedBy   Int?
+  reviewedAt   DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@map("withdrawal_requests")
+}
+
+// ── Notifications ─────────────────────────────────────────────────────────────
+
+enum NotificationType {
+  membership_approved
+  membership_rejected
+  membership_suspended
+  contribution_verified
+  contribution_rejected
+  payout_processed
+  withdrawal_approved
+  withdrawal_rejected
+  meeting_scheduled
+  meeting_cancelled
+  account_activated
+  general
+}
+
+model Notification {
+  id                Int              @id @default(autoincrement())
+  recipientId       Int
+  recipient         User             @relation(fields: [recipientId], references: [id])
+  notificationType  NotificationType @default(general)
+  title             String
+  message           String
+  isRead            Boolean          @default(false)
+  emailSent         Boolean          @default(false)
+  relatedObjectType String           @default("")
+  relatedObjectId   String           @default("")
+  createdAt         DateTime         @default(now())
+
+  @@map("notifications")
+}
+
+// ── Reports ───────────────────────────────────────────────────────────────────
+
+model SiteSetting {
+  id              Int      @id @default(1)
+  siteName        String   @default("ERCMS")
+  logoEmoji       String   @default("🏦")
+  logoIcon        String   @default("bi-bank")
+  primaryColor    String   @default("#0d6efd")
+  secondaryColor  String   @default("#6c757d")
+  heroTitle       String   @default("Equb Management, Modernized.")
+  heroSubtitle    String   @default("A centralized platform for managing traditional Ethiopian Equb savings groups.")
+  ctaPrimaryText  String   @default("Get Started")
+  ctaSecondaryText String  @default("Login")
+  watermark1      String   @default("Equb Rotation")
+  watermark2      String   @default("From Paper to Digital")
+  watermark3      String   @default("The Rotation Cycle")
+  footerText      String   @default("Kombolcha Institute of Technology · Department of Software Engineering · 2026")
+  svgCycleSeconds Int      @default(5)
+  logoImageUrl    String   @default("")
+  updatedAt       DateTime @updatedAt
+
+  @@map("site_settings")
+}
+
+// ── Audit Log ─────────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  actorId     Int?
+  actor       User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorName   String   @default("")
+  action      String
+  modelName   String
+  objectId    String
+  details     Json     @default("{}")
+  createdAt   DateTime @default(now())
+
+  @@map("audit_logs")
+}
