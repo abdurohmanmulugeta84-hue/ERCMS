@@ -16,10 +16,10 @@ export default function MemberDashboard() {
   const { data: payouts }       = useFetch(getMyPayouts, []);
   const { data: rotationEntries } = useFetch(getMyRotationEntries, []);
 
-  const totalContribs    = contributions?.length ?? 'â€”';
-  const verifiedContribs = contributions ? contributions.filter(c => c.status === 'verified').length : 'â€”';
-  const activeEqubs      = memberships ? memberships.filter(m => m.status === 'approved').length : 'â€”';
-  const totalPayouts     = payouts?.length ?? 'â€”';
+  const totalContribs    = contributions?.length ?? '—';
+  const verifiedContribs = contributions ? contributions.filter(c => c.status === 'verified').length : '—';
+  const activeEqubs      = memberships ? memberships.filter(m => m.status === 'approved').length : '—';
+  const totalPayouts     = payouts?.length ?? '—';
   const myPosition       = rotationEntries?.length > 0
     ? rotationEntries.find(e => e.status === 'pending' || e.status === 'scheduled')?.position
     : null;
@@ -27,7 +27,7 @@ export default function MemberDashboard() {
   const stats = [
     { icon: 'bi-collection-fill', label: 'Active Equbs',      value: activeEqubs,       colour: 'success', to: '/my-equbs' },
     { icon: 'bi-cash-coin',       label: 'Contributions',      value: totalContribs,     colour: 'primary', to: '/my-contributions' },
-    { icon: 'bi-arrow-repeat',    label: 'Next Position',      value: myPosition ? `#${myPosition}` : 'â€”', colour: 'info', to: '/my-rotation' },
+    { icon: 'bi-arrow-repeat',    label: 'Next Position',      value: myPosition ? `#${myPosition}` : '—', colour: 'info', to: '/my-rotation' },
     { icon: 'bi-wallet2',         label: 'Payouts Received',   value: totalPayouts,      colour: 'warning', to: '/my-payouts' },
   ];
 

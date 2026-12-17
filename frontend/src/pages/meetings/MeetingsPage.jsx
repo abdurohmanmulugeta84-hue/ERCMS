@@ -1,7 +1,7 @@
 ﻿/**
- * MeetingsPage â€” Organizer / Admin view.
+ * MeetingsPage — Organizer / Admin view.
  *
- * Views: list â†’ create | detail (with attendance recorder)
+ * Views: list → create | detail (with attendance recorder)
  */
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +23,7 @@ const ATTENDANCE_STATUSES = [
   { value: 'excused', label: 'Excused' },
 ];
 
-// â”€â”€ Attendance recorder panel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Attendance recorder panel --
 function AttendanceRecorder({ meeting, onSaved }) {
   const [memberships, setMemberships] = useState(null);
   const [records, setRecords]   = useState({});   // { membershipId: { status, notes } }
@@ -72,14 +72,14 @@ function AttendanceRecorder({ meeting, onSaved }) {
     }
   };
 
-  if (!memberships) return <LoadingSpinner message="Loading membersâ€¦" />;
+  if (!memberships) return <LoadingSpinner message="Loading members…" />;
   if (memberships.length === 0)
     return <p className="text-muted">No approved members in this Equb.</p>;
 
   return (
     <div className="card border-0 shadow-sm">
       <div className="card-header bg-white fw-semibold">
-        Record Attendance â€” {memberships.length} member{memberships.length !== 1 ? 's' : ''}
+        Record Attendance — {memberships.length} member{memberships.length !== 1 ? 's' : ''}
       </div>
       <div className="card-body">
         {success && <div className="alert alert-success py-2" role="status">Attendance saved.</div>}
@@ -118,14 +118,14 @@ function AttendanceRecorder({ meeting, onSaved }) {
           </table>
         </div>
         <button className="btn btn-ercms-primary" onClick={handleSave} disabled={saving}>
-          {saving ? <><span className="spinner-border spinner-border-sm me-2" />Savingâ€¦</> : 'Save Attendance'}
+          {saving ? <><span className="spinner-border spinner-border-sm me-2" />Saving…</> : 'Save Attendance'}
         </button>
       </div>
     </div>
   );
 }
 
-// â”€â”€ React-controlled status dropdown (no Bootstrap JS required) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- React-controlled status dropdown (no Bootstrap JS required) --------------
 function MeetingStatusDropdown({ meeting, onSelect, saving }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -169,7 +169,7 @@ function MeetingStatusDropdown({ meeting, onSelect, saving }) {
   );
 }
 
-// â”€â”€ Meeting detail view â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Meeting detail view --
 function MeetingDetail({ meeting: initialMeeting, onBack }) {
   const { user } = useAuth();
   const [meeting, setMeeting]   = useState(initialMeeting);
@@ -243,7 +243,7 @@ function MeetingDetail({ meeting: initialMeeting, onBack }) {
             <dl className="row mb-0">
               {[
                 ['Date & Time', new Date(meeting.meeting_date).toLocaleString()],
-                ['Location',   meeting.location || 'â€”'],
+                ['Location',   meeting.location || '—'],
                 ['Status',     meeting.status_display],
                 ['Organised by', meeting.created_by_name],
                 ['Present',    `${presentCount} / ${meeting.attendance_count}`],
@@ -285,7 +285,7 @@ function MeetingDetail({ meeting: initialMeeting, onBack }) {
                       <tr key={a.id}>
                         <td>{a.member_name}</td>
                         <td><StatusBadge status={a.status} /></td>
-                        <td className="text-muted small">{a.notes || 'â€”'}</td>
+                        <td className="text-muted small">{a.notes || '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -299,7 +299,7 @@ function MeetingDetail({ meeting: initialMeeting, onBack }) {
   );
 }
 
-// â”€â”€ Create Meeting form â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Create Meeting form --
 function CreateMeetingForm({ equbs, onSaved, onCancel }) {
   const [form, setForm] = useState({
     equb: '', title: '', description: '',
@@ -339,7 +339,7 @@ function CreateMeetingForm({ equbs, onSaved, onCancel }) {
               <div className="col-md-6">
                 <label className="form-label fw-semibold">Equb Group <span className="text-danger">*</span></label>
                 <select name="equb" className="form-select" value={form.equb} onChange={set} disabled={saving} required>
-                  <option value="">â€” Select Equb â€”</option>
+                  <option value="">— Select Equb —</option>
                   {(equbs || []).filter(e => e.status === 'active').map(e => (
                     <option key={e.id} value={e.id}>{e.name}</option>
                   ))}
@@ -364,7 +364,7 @@ function CreateMeetingForm({ equbs, onSaved, onCancel }) {
             </div>
             <div className="d-flex gap-2 mt-4">
               <button type="submit" className="btn btn-ercms-primary" disabled={saving || !form.equb || !form.title || !form.meeting_date}>
-                {saving ? <><span className="spinner-border spinner-border-sm me-2" />Creatingâ€¦</> : 'Schedule Meeting'}
+                {saving ? <><span className="spinner-border spinner-border-sm me-2" />Creating…</> : 'Schedule Meeting'}
               </button>
               <button type="button" className="btn btn-outline-secondary" onClick={onCancel} disabled={saving}>Cancel</button>
             </div>
@@ -375,7 +375,7 @@ function CreateMeetingForm({ equbs, onSaved, onCancel }) {
   );
 }
 
-// â”€â”€ Main page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Main page --
 export default function MeetingsPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -427,7 +427,7 @@ export default function MeetingsPage() {
         ))}
       </div>
 
-      {isLoading && <LoadingSpinner message="Loading meetingsâ€¦" />}
+      {isLoading && <LoadingSpinner message="Loading meetings…" />}
       {error && <ErrorMessage error={error} />}
 
       {!isLoading && !error && (

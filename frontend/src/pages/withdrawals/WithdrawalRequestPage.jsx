@@ -1,5 +1,5 @@
 ﻿/**
- * WithdrawalRequestPage â€” Member view.
+ * WithdrawalRequestPage — Member view.
  * Submit new requests and track existing ones.
  */
 import React, { useState } from 'react';
@@ -84,7 +84,7 @@ export default function WithdrawalRequestPage() {
                           <td className="fw-semibold">{r.equb_name}</td>
                           <td className="text-muted small">{r.reason}</td>
                           <td><StatusBadge status={r.status} /></td>
-                          <td className="text-muted small">{r.review_note || 'â€”'}</td>
+                          <td className="text-muted small">{r.review_note || '—'}</td>
                           <td className="text-muted small">{new Date(r.created_at).toLocaleDateString()}</td>
                         </tr>
                       ))}
@@ -118,7 +118,7 @@ export default function WithdrawalRequestPage() {
                   <select id="wr_mem" className="form-select" value={form.membership}
                     onChange={e => setForm(p => ({ ...p, membership: e.target.value }))}
                     disabled={saving} required>
-                    <option value="">â€” Select Equb to withdraw from â€”</option>
+                    <option value="">— Select Equb to withdraw from —</option>
                     {activeMemberships.map(m => (
                       <option key={m.id} value={m.id}>{m.equb_name}</option>
                     ))}
@@ -130,7 +130,7 @@ export default function WithdrawalRequestPage() {
                   </label>
                   <textarea id="wr_reason" className="form-control" rows={3}
                     value={form.reason} onChange={e => setForm(p => ({ ...p, reason: e.target.value }))}
-                    disabled={saving} required placeholder="Please explain why you are requesting to withdrawâ€¦" />
+                    disabled={saving} required placeholder="Please explain why you are requesting to withdraw…" />
                 </div>
                 <div className="alert alert-warning small py-2 mb-3">
                   <i className="bi bi-exclamation-triangle me-1" />
@@ -138,7 +138,7 @@ export default function WithdrawalRequestPage() {
                 </div>
                 <button type="submit" className="btn btn-ercms-primary"
                   disabled={saving || !form.membership || !form.reason.trim()}>
-                  {saving ? <><span className="spinner-border spinner-border-sm me-2" />Submittingâ€¦</> : 'Submit Request'}
+                  {saving ? <><span className="spinner-border spinner-border-sm me-2" />Submitting…</> : 'Submit Request'}
                 </button>
               </form>
             )}

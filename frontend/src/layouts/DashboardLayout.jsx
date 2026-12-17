@@ -178,7 +178,20 @@ export default function DashboardLayout() {
             <i className="bi bi-list fs-5" aria-hidden="true" />
           </button>
 
-          <span className="fw-semibold text-muted" style={{ fontSize: '0.9rem' }}>
+          <span
+            className="fw-semibold text-muted"
+            title="Equb Rotation & Contribution Management System"
+            style={{
+              fontSize: '0.9rem',
+              maxWidth: '100%',
+              overflowX: 'auto',
+              overflowY: 'hidden',
+              whiteSpace: 'nowrap',
+              scrollbarWidth: 'thin',
+              msOverflowStyle: 'auto',
+              WebkitOverflowScrolling: 'touch',
+            }}
+          >
             Equb Rotation &amp; Contribution Management System
           </span>
 

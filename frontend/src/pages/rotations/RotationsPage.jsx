@@ -1,10 +1,10 @@
 ﻿/**
- * RotationsPage â€” Organizer / Admin view.
+ * RotationsPage — Organizer / Admin view.
  *
  * Three sub-views via state:
- *   list   â€” all schedules (for organizer's own equbs)
- *   create â€” create a new schedule
- *   detail â€” view a schedule, manage entries (add / remove / update position)
+ *   list   — all schedules (for organizer's own equbs)
+ *   create — create a new schedule
+ *   detail — view a schedule, manage entries (add / remove / update position)
  */
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,7 +28,7 @@ const SCHEDULE_STATUSES = [
   { value: 'cancelled', label: 'Cancelled' },
 ];
 
-// â”€â”€ Add / Edit Entry modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Add / Edit Entry modal --
 function EntryModal({ scheduleId, equbId, existing, onDone, onClose }) {
   const isEdit = !!existing;
   const [memberships, setMemberships] = useState(null);
@@ -92,9 +92,9 @@ function EntryModal({ scheduleId, equbId, existing, onDone, onClose }) {
                     <label htmlFor="ent_member" className="form-label fw-semibold">Member <span className="text-danger">*</span></label>
                     <select id="ent_member" name="membership" className="form-select"
                       value={form.membership} onChange={set} disabled={saving || isEdit} required>
-                      <option value="">â€” Select member â€”</option>
+                      <option value="">— Select member —</option>
                       {memberships === null
-                        ? <option disabled>Loadingâ€¦</option>
+                        ? <option disabled>Loading…</option>
                         : memberships.map(m => (
                           <option key={m.id} value={m.id}>{m.user_full_name}</option>
                         ))}
@@ -123,7 +123,7 @@ function EntryModal({ scheduleId, equbId, existing, onDone, onClose }) {
                 <button type="button" className="btn btn-secondary" onClick={onClose} disabled={saving}>Cancel</button>
                 <button type="submit" className="btn btn-ercms-primary" disabled={saving || !form.membership || !form.position}>
                   {saving
-                    ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />{isEdit ? 'Savingâ€¦' : 'Assignâ€¦'}</>
+                    ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />{isEdit ? 'Saving…' : 'Assign…'}</>
                     : isEdit ? 'Save Changes' : 'Assign Position'}
                 </button>
               </div>
@@ -135,7 +135,7 @@ function EntryModal({ scheduleId, equbId, existing, onDone, onClose }) {
   );
 }
 
-// â”€â”€ React-controlled status dropdown (no Bootstrap JS required) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- React-controlled status dropdown (no Bootstrap JS required) --------------
 function RotationStatusDropdown({ nextStatuses, onSelect, saving }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -179,7 +179,7 @@ function RotationStatusDropdown({ nextStatuses, onSelect, saving }) {
   );
 }
 
-// â”€â”€ Schedule Detail â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Schedule Detail --
 function ScheduleDetail({ schedule, onBack, onRefreshList }) {
   const { user } = useAuth();
   const [detail, setDetail]     = useState(schedule);
@@ -310,13 +310,13 @@ function ScheduleDetail({ schedule, onBack, onRefreshList }) {
                       <td className="fw-bold">{entry.position}</td>
                       <td>{entry.member_name}</td>
                       <td><StatusBadge status={entry.status} /></td>
-                      <td className="text-muted small">{entry.expected_payout_date || 'â€”'}</td>
+                      <td className="text-muted small">{entry.expected_payout_date || '—'}</td>
                       <td>
                         {entry.has_payout
                           ? <span className="badge bg-success">Yes</span>
                           : <span className="badge bg-secondary">No</span>}
                       </td>
-                      <td className="text-muted small">{entry.notes || 'â€”'}</td>
+                      <td className="text-muted small">{entry.notes || '—'}</td>
                       {canEdit && (
                         <td>
                           <div className="d-flex gap-1">
@@ -379,7 +379,7 @@ function ScheduleDetail({ schedule, onBack, onRefreshList }) {
   );
 }
 
-// â”€â”€ Create Schedule form â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Create Schedule form --
 function CreateScheduleForm({ equbs, onSaved, onCancel }) {
   const [form, setForm]   = useState({ equb: '', title: '', status: 'draft', notes: '' });
   const [saving, setSaving] = useState(false);
@@ -417,7 +417,7 @@ function CreateScheduleForm({ equbs, onSaved, onCancel }) {
                 <label htmlFor="cs_equb" className="form-label fw-semibold">Equb Group <span className="text-danger">*</span></label>
                 <select id="cs_equb" name="equb" className="form-select"
                   value={form.equb} onChange={set} disabled={saving} required>
-                  <option value="">â€” Select Equb â€”</option>
+                  <option value="">— Select Equb —</option>
                   {(equbs || []).filter(e => e.status === 'active').map(e => (
                     <option key={e.id} value={e.id}>{e.name}</option>
                   ))}
@@ -446,7 +446,7 @@ function CreateScheduleForm({ equbs, onSaved, onCancel }) {
             <div className="d-flex gap-2 mt-4">
               <button type="submit" className="btn btn-ercms-primary"
                 disabled={saving || !form.equb || !form.title}>
-                {saving ? <><span className="spinner-border spinner-border-sm me-2" />Creatingâ€¦</> : 'Create Schedule'}
+                {saving ? <><span className="spinner-border spinner-border-sm me-2" />Creating…</> : 'Create Schedule'}
               </button>
               <button type="button" className="btn btn-outline-secondary" onClick={onCancel} disabled={saving}>Cancel</button>
             </div>
@@ -457,7 +457,7 @@ function CreateScheduleForm({ equbs, onSaved, onCancel }) {
   );
 }
 
-// â”€â”€ Main page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Main page --
 export default function RotationsPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -491,7 +491,7 @@ export default function RotationsPage() {
         )}
       </div>
 
-      {isLoading && <LoadingSpinner message="Loading schedulesâ€¦" />}
+      {isLoading && <LoadingSpinner message="Loading schedules…" />}
       {error && <ErrorMessage error={error} />}
 
       {!isLoading && !error && (

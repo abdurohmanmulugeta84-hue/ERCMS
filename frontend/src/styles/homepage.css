@@ -592,3 +592,33 @@
   background: rgba(0,0,0,0.06) !important;
   border-color: var(--hp-primary) !important;
 }
+
+/* ── Light-mode visibility fixes ───────────────────────────────────────── */
+.hp-light .hp-btn-outline {
+  color: #14142c;
+  border: 1px solid rgba(20, 20, 40, 0.5);
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.hp-light .hp-switch-link,
+.hp-light .hp-switch-link a {
+  color: rgba(20, 20, 40, 0.75);
+}
+
+.hp-light .hp-switch-link a {
+  text-decoration: underline;
+}
+
+.hp-light .hp-modal-card .btn-outline-secondary {
+  color: #14142c;
+  border-color: rgba(20, 20, 40, 0.35);
+}
+
+.hp-light .hp-error-box {
+  color: #7a1220;
+}
+
+.hp-light .hp-modal-card .hp-modal-sub strong,
+.hp-light .hp-modal-card p {
+  color: rgba(20, 20, 40, 0.85);
+}

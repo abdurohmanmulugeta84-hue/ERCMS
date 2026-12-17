@@ -1,5 +1,5 @@
 ﻿/**
- * MembershipsPage â€” for Organizers and Admins.
+ * MembershipsPage — for Organizers and Admins.
  *
  * Shows memberships (filtered by Equb if ?equb=<id> is in the URL).
  * Allows approve/reject of pending requests and suspend/exit of approved members.
@@ -18,7 +18,7 @@ import ErrorMessage from '../../components/common/ErrorMessage';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 
-// â”€â”€ Review modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Review modal --
 function ReviewModal({ membership, onDone, onClose }) {
   const [action, setAction] = useState('approve');
   const [note, setNote] = useState('');
@@ -76,7 +76,7 @@ function ReviewModal({ membership, onDone, onClose }) {
                   </label>
                   <textarea id="review_note" className="form-control" rows={2}
                     value={note} onChange={e => setNote(e.target.value)} disabled={saving}
-                    placeholder="Reason for approval or rejectionâ€¦" />
+                    placeholder="Reason for approval or rejection…" />
                 </div>
               </div>
               <div className="modal-footer">
@@ -87,7 +87,7 @@ function ReviewModal({ membership, onDone, onClose }) {
                   disabled={saving}
                 >
                   {saving
-                    ? <><span className="spinner-border spinner-border-sm me-2" />Processingâ€¦</>
+                    ? <><span className="spinner-border spinner-border-sm me-2" />Processing…</>
                     : action === 'approve' ? 'Approve' : 'Reject'}
                 </button>
               </div>
@@ -99,7 +99,7 @@ function ReviewModal({ membership, onDone, onClose }) {
   );
 }
 
-// â”€â”€ Main page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Main page --
 export default function MembershipsPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -181,7 +181,7 @@ export default function MembershipsPage() {
         </ul>
       </div>
 
-      {isLoading && <LoadingSpinner message="Loading membershipsâ€¦" />}
+      {isLoading && <LoadingSpinner message="Loading memberships…" />}
       {error && <ErrorMessage error={error} />}
 
       {!isLoading && !error && (
@@ -215,7 +215,7 @@ export default function MembershipsPage() {
                         <td className="text-muted small">{m.user_email}</td>
                         <td>{m.equb_name}</td>
                         <td><StatusBadge status={m.status} /></td>
-                        <td>{m.rotation_position ?? 'â€”'}</td>
+                        <td>{m.rotation_position ?? '—'}</td>
                         <td className="text-muted small">{new Date(m.created_at).toLocaleDateString()}</td>
                         <td>
                           <div className="d-flex gap-1 flex-wrap">

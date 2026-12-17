@@ -1,5 +1,5 @@
 ﻿/**
- * SystemSettingsPage â€” Admin only.
+ * SystemSettingsPage — Admin only.
  * Shows system-wide overview statistics from /api/reports/system-overview/.
  */
 import React from 'react';
@@ -22,7 +22,7 @@ export default function SystemSettingsPage() {
   const { t } = useTranslation();
   const { data: overview, isLoading, error } = useFetch(getSystemOverview, []);
 
-  if (isLoading) return <LoadingSpinner message="Loading system overviewâ€¦" />;
+  if (isLoading) return <LoadingSpinner message="Loading system overview…" />;
   if (error)     return <ErrorMessage error={error} />;
 
   if (!overview) return null;

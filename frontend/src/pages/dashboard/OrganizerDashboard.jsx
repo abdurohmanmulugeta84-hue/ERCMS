@@ -16,12 +16,12 @@ export default function OrganizerDashboard() {
   const { data: meetings }     = useFetch(listMeetings, []);
   const { data: withdrawals }  = useFetch(listWithdrawals, []);
 
-  const pendingMembers    = memberships ? memberships.filter(m => m.status === 'pending').length : 'â€”';
-  const upcomingMeetings  = meetings   ? meetings.filter(m => m.status === 'upcoming').length   : 'â€”';
-  const pendingWithdrawals = withdrawals ? withdrawals.filter(w => w.status === 'pending').length : 'â€”';
+  const pendingMembers    = memberships ? memberships.filter(m => m.status === 'pending').length : '—';
+  const upcomingMeetings  = meetings   ? meetings.filter(m => m.status === 'upcoming').length   : '—';
+  const pendingWithdrawals = withdrawals ? withdrawals.filter(w => w.status === 'pending').length : '—';
 
   const stats = [
-    { icon: 'bi-collection-fill', label: 'My Equb Groups',       value: myEqubs?.length ?? 'â€”', colour: 'success', to: '/equbs' },
+    { icon: 'bi-collection-fill', label: 'My Equb Groups',       value: myEqubs?.length ?? '—', colour: 'success', to: '/equbs' },
     { icon: 'bi-person-badge',    label: 'Pending Members',       value: pendingMembers,          colour: 'warning', to: '/memberships' },
     { icon: 'bi-calendar3',       label: 'Upcoming Meetings',     value: upcomingMeetings,        colour: 'info',    to: '/meetings' },
     { icon: 'bi-box-arrow-left',  label: 'Pending Withdrawals',   value: pendingWithdrawals,      colour: 'danger',  to: '/withdrawals' },

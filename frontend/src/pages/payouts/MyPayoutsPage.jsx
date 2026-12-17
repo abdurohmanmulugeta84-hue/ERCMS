@@ -1,5 +1,5 @@
 ﻿/**
- * MyPayoutsPage â€” Member view of their received payouts.
+ * MyPayoutsPage — Member view of their received payouts.
  */
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -49,7 +49,7 @@ export default function MyPayoutsPage() {
         </div>
       )}
 
-      {isLoading && <LoadingSpinner message="Loading your payoutsâ€¦" />}
+      {isLoading && <LoadingSpinner message="Loading your payouts…" />}
       {error && <ErrorMessage error={error} />}
 
       {!isLoading && !error && (

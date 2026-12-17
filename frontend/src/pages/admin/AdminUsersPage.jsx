@@ -1,5 +1,5 @@
 ﻿/**
- * AdminUsersPage â€” System Administrator only.
+ * AdminUsersPage — System Administrator only.
  *
  * Lists all users. Allows:
  *   - Activate / deactivate accounts
@@ -31,7 +31,7 @@ const ROLE_BADGE = {
   auditor:   'role-badge-auditor',
 };
 
-// â”€â”€ Inline role editor â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Inline role editor --
 function RoleEditor({ user: u, onSaved, currentUser }) {
   const [editing, setEditing] = useState(false);
   const [role, setRole]     = useState(u.role);
@@ -91,7 +91,7 @@ function RoleEditor({ user: u, onSaved, currentUser }) {
   );
 }
 
-// â”€â”€ Main page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Main page --
 export default function AdminUsersPage() {
   const { t } = useTranslation();
   const { user: currentUser } = useAuth();
@@ -104,7 +104,7 @@ export default function AdminUsersPage() {
 
   const { data: users, isLoading, error, refetch } = useFetch(listUsers, []);
 
-  // â”€â”€ Filters â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // -- Filters --
   const filtered = (users ?? []).filter(u => {
     if (roleFilter !== 'all' && u.role !== roleFilter) return false;
     if (activeFilter === 'active'   && !u.is_active) return false;
@@ -120,7 +120,7 @@ export default function AdminUsersPage() {
     return true;
   });
 
-  // â”€â”€ Toggle active â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // -- Toggle active --
   const handleToggleActive = async () => {
     setToggling(true);
     setActionError(null);
@@ -161,7 +161,7 @@ export default function AdminUsersPage() {
               <div className="input-group input-group-sm">
                 <span className="input-group-text" aria-hidden="true"><i className="bi bi-search" /></span>
                 <input
-                  type="search" className="form-control" placeholder="Search name, email, usernameâ€¦"
+                  type="search" className="form-control" placeholder="Search name, email, username…"
                   value={search} onChange={e => setSearch(e.target.value)}
                   aria-label="Search users"
                 />
@@ -189,7 +189,7 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
-      {isLoading && <LoadingSpinner message="Loading usersâ€¦" />}
+      {isLoading && <LoadingSpinner message="Loading users…" />}
       {error && <ErrorMessage error={error} />}
 
       {!isLoading && !error && (
@@ -216,7 +216,7 @@ export default function AdminUsersPage() {
                 <tbody>
                   {filtered.map(u => (
                     <tr key={u.id} className={!u.is_active ? 'table-warning' : ''}>
-                      <td className="fw-semibold">{u.full_name || 'â€”'}</td>
+                      <td className="fw-semibold">{u.full_name || '—'}</td>
                       <td className="text-muted small">{u.username}</td>
                       <td className="text-muted small">{u.email}</td>
                       <td>

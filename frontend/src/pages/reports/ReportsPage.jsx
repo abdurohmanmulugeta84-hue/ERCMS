@@ -1,5 +1,5 @@
 ﻿/**
- * ReportsPage â€” Financial reports for Treasurer, Admin, Organizer, and Auditor.
+ * ReportsPage — Financial reports for Treasurer, Admin, Organizer, and Auditor.
  *
  * Select an Equb, then view:
  *   - Financial summary (totals, balance)
@@ -60,7 +60,7 @@ export default function ReportsPage() {
     fetchData();
   }, [selectedEqub, activeTab]);
 
-  if (equbsLoading) return <LoadingSpinner message="Loading Equb groupsâ€¦" />;
+  if (equbsLoading) return <LoadingSpinner message="Loading Equb groups…" />;
 
   return (
     <div>
@@ -77,7 +77,7 @@ export default function ReportsPage() {
               <select className="form-select" value={selectedEqub}
                 onChange={e => { setSelectedEqub(e.target.value); setActiveTab('summary'); }}
                 aria-label="Select Equb">
-                <option value="">â€” Select an Equb group â€”</option>
+                <option value="">— Select an Equb group —</option>
                 {visibleEqubs.map(e => (
                   <option key={e.id} value={e.id}>{e.name} ({e.status_display})</option>
                 ))}
@@ -115,7 +115,7 @@ export default function ReportsPage() {
             ))}
           </ul>
 
-          {loading && <LoadingSpinner message="Loading reportâ€¦" />}
+          {loading && <LoadingSpinner message="Loading report…" />}
           {error && <ErrorMessage error={error} />}
 
           {!loading && !error && activeTab === 'summary' && summary && (
@@ -249,7 +249,7 @@ export default function ReportsPage() {
                           <td>{Number(p.amount).toLocaleString()}</td>
                           <td className="text-muted small">{p.method}</td>
                           <td><StatusBadge status={p.status} /></td>
-                          <td className="text-muted small">{p.processed_at ? new Date(p.processed_at).toLocaleDateString() : 'â€”'}</td>
+                          <td className="text-muted small">{p.processed_at ? new Date(p.processed_at).toLocaleDateString() : '—'}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -262,7 +262,7 @@ export default function ReportsPage() {
           {!loading && !error && activeTab === 'memberships' && memberships && (
             <div className="card border-0 shadow-sm">
               <div className="card-header bg-white fw-semibold">
-                Membership Overview â€” {memberships.total} total
+                Membership Overview — {memberships.total} total
               </div>
               <div className="card-body">
                 <div className="row g-2 mb-3">
@@ -285,7 +285,7 @@ export default function ReportsPage() {
                         <tr key={i}>
                           <td className="fw-semibold">{m.member_name}</td>
                           <td><StatusBadge status={m.status} /></td>
-                          <td>{m.rotation_position ?? 'â€”'}</td>
+                          <td>{m.rotation_position ?? '—'}</td>
                           <td className="text-muted small">{new Date(m.joined).toLocaleDateString()}</td>
                         </tr>
                       ))}

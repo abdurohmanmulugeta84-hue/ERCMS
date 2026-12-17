@@ -165,7 +165,7 @@ const REGISTER_EMPTY = {
 const LOGIN_EMPTY = { username: '', password: '' };
 
 // ── Login Modal ──────────────────────────────────────────────────────────────
-function LoginModal({ onClose, onSwitchToRegister, onForgotPassword }) {
+function LoginModal({ onClose, onSwitchToRegister, onForgotPassword, isLight }) {
   const { login } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -222,7 +222,7 @@ function LoginModal({ onClose, onSwitchToRegister, onForgotPassword }) {
               <button type="button" className="btn btn-outline-secondary"
                 onClick={() => setShowPassword(s => !s)} tabIndex={-1}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                style={{ borderColor: 'rgba(255,255,255,0.18)' }}>
+                style={{ borderColor: isLight ? 'rgba(20,20,40,0.35)' : 'rgba(255,255,255,0.18)' }}>
                 <i className={`bi ${showPassword ? 'bi-eye-slash' : 'bi-eye'}`} />
               </button>
             </div>
@@ -233,8 +233,9 @@ function LoginModal({ onClose, onSwitchToRegister, onForgotPassword }) {
           </button>
           <div style={{ textAlign: 'right', marginTop: '0.5rem' }}>
             <a onClick={onForgotPassword}
-              style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.65)', cursor: 'pointer',
-                       textDecoration: 'underline' }}>
+              style={{ fontSize: '0.82rem',
+                       color: isLight ? 'rgba(20,20,40,0.8)' : 'rgba(255,255,255,0.65)',
+                       cursor: 'pointer', textDecoration: 'underline' }}>
               {t('auth.forgotPassword')}
             </a>
           </div>
@@ -252,7 +253,7 @@ function LoginModal({ onClose, onSwitchToRegister, onForgotPassword }) {
 //   step 1 — enter username  → backend sends OTP, returns masked email
 //   step 2 — enter 6-digit code
 //   step 3 — enter new password
-function ForgotPasswordModal({ onClose, onBackToLogin }) {
+function ForgotPasswordModal({ onClose, onBackToLogin, isLight }) {
   const { t } = useTranslation();
   const [step, setStep]           = useState(1);   // 1 | 2 | 3
   const [username, setUsername]   = useState('');
@@ -406,7 +407,7 @@ function ForgotPasswordModal({ onClose, onBackToLogin }) {
                     placeholder={t('auth.newPasswordPlaceholder')} disabled={loading} required />
                   <button type="button" className="btn btn-outline-secondary"
                     onClick={() => setShowPass(s => !s)} tabIndex={-1}
-                    style={{ borderColor: 'rgba(255,255,255,0.18)' }}>
+                    style={{ borderColor: isLight ? 'rgba(20,20,40,0.35)' : 'rgba(255,255,255,0.18)' }}>
                     <i className={`bi ${showPass ? 'bi-eye-slash' : 'bi-eye'}`} />
                   </button>
                 </div>
@@ -445,7 +446,7 @@ function ForgotPasswordModal({ onClose, onBackToLogin }) {
 }
 
 // ── Register Modal ───────────────────────────────────────────────────────────
-function RegisterModal({ onClose, onSwitchToLogin }) {
+function RegisterModal({ onClose, onSwitchToLogin, isLight }) {
   const { t } = useTranslation();
   const [form, setForm] = useState(REGISTER_EMPTY);
   const [showPassword, setShowPassword] = useState(false);
@@ -594,7 +595,7 @@ function RegisterModal({ onClose, onSwitchToLogin }) {
                     disabled={loading} placeholder="Repeat" />
                   <button type="button" className="btn btn-outline-secondary"
                     onClick={() => setShowPassword(s => !s)} tabIndex={-1}
-                    style={{ borderColor: 'rgba(255,255,255,0.18)' }}
+                    style={{ borderColor: isLight ? 'rgba(20,20,40,0.35)' : 'rgba(255,255,255,0.18)' }}
                     aria-label={showPassword ? 'Hide' : 'Show'}>
                     <i className={`bi ${showPassword ? 'bi-eye-slash' : 'bi-eye'}`} />
                   </button>
@@ -705,9 +706,20 @@ export default function HomePage() {
         <div className="hp-mobile-menu open">
           <a onClick={() => { setMobileMenu(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{t('nav.home')}</a>
           <a onClick={() => { setMobileMenu(false); navigate('/help'); }}>{t('nav.help')}</a>
+
+          {/* Theme + language controls inside the mobile menu */}
+          <div className="d-flex align-items-center gap-2 mt-2 mb-1 justify-content-center"
+            style={{ color: isLight ? '#14142c' : 'rgba(255,255,255,0.85)' }}>
+            <ThemeToggle />
+            <LanguageSwitcher />
+          </div>
+
           <div className="d-flex gap-2 mt-2">
-            <button className="hp-btn-outline flex-grow-1" onClick={openLogin}>Login</button>
-            <button className="hp-btn-primary flex-grow-1" onClick={openRegister}>Register</button>
+            <button className="hp-btn-outline flex-grow-1" onClick={openLogin}
+              style={isLight ? { color: '#14142c', borderColor: 'rgba(20,20,40,0.5)', background: 'rgba(255,255,255,0.65)' } : {}}>
+              {t('nav.login')}
+            </button>
+            <button className="hp-btn-primary flex-grow-1" onClick={openRegister}>{t('nav.register')}</button>
           </div>
         </div>
       )}
@@ -736,7 +748,16 @@ export default function HomePage() {
                 {settings?.cta_primary_text || 'Get Started'}
               </button>
               <button className="hp-btn-outline" onClick={openLogin}
-                style={{ fontSize: '1rem', padding: '0.8rem 2rem' }}>
+                style={{
+                  fontSize: '1rem', padding: '0.8rem 2rem',
+                  ...(isLight ? {
+                    color: '#14142c',
+                    borderColor: 'rgba(20,20,40,0.5)',
+                    background: 'rgba(255,255,255,0.65)',
+                    backdropFilter: 'blur(10px)',
+                    WebkitBackdropFilter: 'blur(10px)',
+                  } : {}),
+                }}>
                 {settings?.cta_secondary_text || 'Login'}
               </button>
             </div>
@@ -819,18 +840,21 @@ export default function HomePage() {
           onClose={() => setShowLogin(false)}
           onSwitchToRegister={openRegister}
           onForgotPassword={openForgot}
+          isLight={isLight}
         />
       )}
       {showRegister && (
         <RegisterModal
           onClose={() => setShowRegister(false)}
           onSwitchToLogin={openLogin}
+          isLight={isLight}
         />
       )}
       {showForgot && (
         <ForgotPasswordModal
           onClose={() => setShowForgot(false)}
           onBackToLogin={openLogin}
+          isLight={isLight}
         />
       )}
     </div>

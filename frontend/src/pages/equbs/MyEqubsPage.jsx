@@ -1,5 +1,5 @@
 ﻿/**
- * MyEqubsPage â€” for Equb Members.
+ * MyEqubsPage — for Equb Members.
  *
  * Shows the member's own memberships with Equb details, status, and
  * allows them to request membership in any active Equb.
@@ -14,7 +14,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import StatusBadge from '../../components/common/StatusBadge';
 
-// â”€â”€ Join Request Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Join Request Modal --
 function JoinModal({ equbs, myMemberships, onDone, onClose }) {
   const [equbId, setEqubId] = useState('');
   const [note, setNote]     = useState('');
@@ -80,10 +80,10 @@ function JoinModal({ equbs, myMemberships, onDone, onClose }) {
                         </label>
                         <select id="join_equb" className="form-select" value={equbId}
                           onChange={e => setEqubId(e.target.value)} disabled={saving}>
-                          <option value="">â€” Choose an Equb â€”</option>
+                          <option value="">— Choose an Equb —</option>
                           {available.map(e => (
                             <option key={e.id} value={e.id}>
-                              {e.name} â€” ETB {Number(e.contribution_amount).toLocaleString()} / {e.frequency_display}
+                              {e.name} — ETB {Number(e.contribution_amount).toLocaleString()} / {e.frequency_display}
                             </option>
                           ))}
                         </select>
@@ -94,7 +94,7 @@ function JoinModal({ equbs, myMemberships, onDone, onClose }) {
                         </label>
                         <textarea id="join_note" className="form-control" rows={2}
                           value={note} onChange={e => setNote(e.target.value)}
-                          disabled={saving} placeholder="Introduce yourself to the Organizerâ€¦" />
+                          disabled={saving} placeholder="Introduce yourself to the Organizer…" />
                       </div>
                     </>
                   )}
@@ -104,7 +104,7 @@ function JoinModal({ equbs, myMemberships, onDone, onClose }) {
                     <button type="button" className="btn btn-secondary" onClick={onClose} disabled={saving}>Cancel</button>
                     <button type="submit" className="btn btn-ercms-primary" disabled={saving || !equbId}>
                       {saving
-                        ? <><span className="spinner-border spinner-border-sm me-2" />Submittingâ€¦</>
+                        ? <><span className="spinner-border spinner-border-sm me-2" />Submitting…</>
                         : 'Request Membership'}
                     </button>
                   </div>
@@ -118,7 +118,7 @@ function JoinModal({ equbs, myMemberships, onDone, onClose }) {
   );
 }
 
-// â”€â”€ Main page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Main page --
 export default function MyEqubsPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -139,7 +139,7 @@ export default function MyEqubsPage() {
         </button>
       </div>
 
-      {isLoading && <LoadingSpinner message="Loading your membershipsâ€¦" />}
+      {isLoading && <LoadingSpinner message="Loading your memberships…" />}
       {error && <ErrorMessage error={error} />}
 
       {!isLoading && !error && (

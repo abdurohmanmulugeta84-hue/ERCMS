@@ -1,11 +1,11 @@
 ﻿/**
- * ContributionsPage â€” Treasurer and Admin view.
+ * ContributionsPage — Treasurer and Admin view.
  *
  * Four tabs:
- *   All          â€” full list with status filter
- *   Pending      â€” submitted, awaiting verification
- *   Outstanding  â€” members who haven't contributed for a period
- *   Record       â€” form to record a new contribution on behalf of a member
+ *   All          — full list with status filter
+ *   Pending      — submitted, awaiting verification
+ *   Outstanding  — members who haven't contributed for a period
+ *   Record       — form to record a new contribution on behalf of a member
  *
  * Verify / reject inline on the Pending tab.
  * Record Payment modal available from All / Pending tabs.
@@ -34,7 +34,7 @@ const PAYMENT_METHODS = [
   { value: 'other',         label: 'Other' },
 ];
 
-// â”€â”€ Verify / Reject modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Verify / Reject modal --
 function VerifyModal({ contribution, onDone, onClose }) {
   const [action, setAction]   = useState('verify');
   const [note, setNote]       = useState('');
@@ -94,7 +94,7 @@ function VerifyModal({ contribution, onDone, onClose }) {
                   </label>
                   <textarea id="v_note" className="form-control" rows={2}
                     value={note} onChange={e => setNote(e.target.value)}
-                    disabled={saving} placeholder="Reason or referenceâ€¦" />
+                    disabled={saving} placeholder="Reason or reference…" />
                 </div>
               </div>
               <div className="modal-footer">
@@ -103,7 +103,7 @@ function VerifyModal({ contribution, onDone, onClose }) {
                   className={`btn btn-${action === 'verify' ? 'success' : 'danger'}`}
                   disabled={saving}>
                   {saving
-                    ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Processingâ€¦</>
+                    ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Processing…</>
                     : action === 'verify' ? 'Verify' : 'Reject'}
                 </button>
               </div>
@@ -115,7 +115,7 @@ function VerifyModal({ contribution, onDone, onClose }) {
   );
 }
 
-// â”€â”€ Record Payment modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Record Payment modal --
 function PaymentModal({ contribution, onDone, onClose }) {
   const [form, setForm]   = useState({ amount: contribution.amount, method: 'cash', gateway_reference: '', notes: '' });
   const [saving, setSaving] = useState(false);
@@ -150,7 +150,7 @@ function PaymentModal({ contribution, onDone, onClose }) {
             <form onSubmit={handleSubmit}>
               <div className="modal-body">
                 <p className="small text-muted mb-3">
-                  Recording payment for <strong>{contribution.member_name}</strong> â€”
+                  Recording payment for <strong>{contribution.member_name}</strong> —
                   {contribution.period_label}
                 </p>
                 <ErrorMessage error={error} onDismiss={() => setError(null)} />
@@ -193,7 +193,7 @@ function PaymentModal({ contribution, onDone, onClose }) {
                 <button type="button" className="btn btn-secondary" onClick={onClose} disabled={saving}>Cancel</button>
                 <button type="submit" className="btn btn-ercms-primary" disabled={saving}>
                   {saving
-                    ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Savingâ€¦</>
+                    ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Saving…</>
                     : 'Record Payment'}
                 </button>
               </div>
@@ -205,7 +205,7 @@ function PaymentModal({ contribution, onDone, onClose }) {
   );
 }
 
-// â”€â”€ Record Contribution form (on behalf of a member) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Record Contribution form (on behalf of a member) --
 function RecordContributionForm({ equbs, onSaved }) {
   const [selectedEqubId, setSelectedEqubId] = useState('');
   const [memberships, setMemberships]       = useState([]);
@@ -271,7 +271,7 @@ function RecordContributionForm({ equbs, onSaved }) {
               <label htmlFor="rc_equb" className="form-label fw-semibold">Equb Group <span className="text-danger">*</span></label>
               <select id="rc_equb" className="form-select" value={selectedEqubId}
                 onChange={handleEqubChange} disabled={saving}>
-                <option value="">â€” Select Equb â€”</option>
+                <option value="">— Select Equb —</option>
                 {(equbs || []).filter(e => e.status === 'active').map(e => (
                   <option key={e.id} value={e.id}>{e.name}</option>
                 ))}
@@ -281,9 +281,9 @@ function RecordContributionForm({ equbs, onSaved }) {
               <label htmlFor="rc_member" className="form-label fw-semibold">Member <span className="text-danger">*</span></label>
               <select id="rc_member" name="membership" className="form-select"
                 value={form.membership} onChange={set} disabled={saving || !selectedEqubId}>
-                <option value="">â€” Select Member â€”</option>
+                <option value="">— Select Member —</option>
                 {loadingMembers
-                  ? <option disabled>Loadingâ€¦</option>
+                  ? <option disabled>Loading…</option>
                   : memberships.map(m => (
                     <option key={m.id} value={m.id}>{m.user_full_name}</option>
                   ))}
@@ -310,7 +310,7 @@ function RecordContributionForm({ equbs, onSaved }) {
           </div>
           <button type="submit" className="btn btn-ercms-primary mt-3" disabled={saving || !form.membership || !form.period_label}>
             {saving
-              ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Recordingâ€¦</>
+              ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Recording…</>
               : 'Record Contribution'}
           </button>
         </form>
@@ -319,7 +319,7 @@ function RecordContributionForm({ equbs, onSaved }) {
   );
 }
 
-// â”€â”€ Contributions table â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Contributions table --
 function ContributionTable({ contributions, onVerify, onPay, showActions }) {
   if (!contributions || contributions.length === 0) {
     return (
@@ -380,7 +380,7 @@ function ContributionTable({ contributions, onVerify, onPay, showActions }) {
   );
 }
 
-// â”€â”€ Outstanding tab â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Outstanding tab --
 function OutstandingTab({ equbs }) {
   const [equbId, setEqubId]   = useState('');
   const [period, setPeriod]   = useState('');
@@ -408,7 +408,7 @@ function OutstandingTab({ equbs }) {
       <form onSubmit={handleSearch} className="row g-2 mb-3">
         <div className="col-md-4">
           <select className="form-select" value={equbId} onChange={e => setEqubId(e.target.value)}>
-            <option value="">â€” Select Equb â€”</option>
+            <option value="">— Select Equb —</option>
             {(equbs || []).filter(e => e.status === 'active').map(e => (
               <option key={e.id} value={e.id}>{e.name}</option>
             ))}
@@ -416,7 +416,7 @@ function OutstandingTab({ equbs }) {
         </div>
         <div className="col-md-4">
           <input type="text" className="form-control" value={period}
-            onChange={e => setPeriod(e.target.value)} placeholder="Period (e.g. 2026-10) â€” optional" />
+            onChange={e => setPeriod(e.target.value)} placeholder="Period (e.g. 2026-10) — optional" />
         </div>
         <div className="col-md-2">
           <button type="submit" className="btn btn-ercms-primary w-100" disabled={!equbId || loading}>
@@ -455,7 +455,7 @@ function OutstandingTab({ equbs }) {
   );
 }
 
-// â”€â”€ Main page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Main page --
 export default function ContributionsPage() {
   const { t } = useTranslation();
   const [tab, setTab]           = useState('all');
@@ -519,7 +519,7 @@ export default function ContributionsPage() {
               </button>
             ))}
           </div>
-          {isLoading && <LoadingSpinner message="Loading contributionsâ€¦" />}
+          {isLoading && <LoadingSpinner message="Loading contributions…" />}
           {error && <ErrorMessage error={error} />}
           {!isLoading && !error && (
             <div className="card border-0 shadow-sm">
@@ -537,7 +537,7 @@ export default function ContributionsPage() {
       {/* Pending tab */}
       {tab === 'pending' && (
         <>
-          {isLoading && <LoadingSpinner message="Loading pending contributionsâ€¦" />}
+          {isLoading && <LoadingSpinner message="Loading pending contributions…" />}
           {!isLoading && (
             <div className="card border-0 shadow-sm">
               <ContributionTable

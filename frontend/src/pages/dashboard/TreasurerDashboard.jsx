@@ -12,10 +12,10 @@ export default function TreasurerDashboard() {
   const { data: contributions } = useFetch(listContributions, []);
   const { data: payouts }       = useFetch(listPayouts, []);
 
-  const pendingContribs  = contributions ? contributions.filter(c => c.status === 'submitted').length  : 'â€”';
-  const verifiedContribs = contributions ? contributions.filter(c => c.status === 'verified').length   : 'â€”';
-  const processedPayouts = payouts ? payouts.filter(p => p.status === 'processed').length : 'â€”';
-  const scheduledPayouts = payouts ? payouts.filter(p => p.status === 'scheduled').length : 'â€”';
+  const pendingContribs  = contributions ? contributions.filter(c => c.status === 'submitted').length  : '—';
+  const verifiedContribs = contributions ? contributions.filter(c => c.status === 'verified').length   : '—';
+  const processedPayouts = payouts ? payouts.filter(p => p.status === 'processed').length : '—';
+  const scheduledPayouts = payouts ? payouts.filter(p => p.status === 'scheduled').length : '—';
 
   const stats = [
     { icon: 'bi-hourglass-split',    label: 'Pending Verification', value: pendingContribs,  colour: 'warning',   to: '/contributions' },

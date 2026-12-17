@@ -1,5 +1,5 @@
 ﻿/**
- * SiteContentPage â€” Admin only.
+ * SiteContentPage — Admin only.
  *
  * Lets the administrator customize the public landing page:
  *   - Logo (upload image from filesystem, OR choose emoji/icon as fallback)
@@ -72,14 +72,14 @@ export default function SiteContentPage() {
   // savedRef records this as the "last saved" baseline for Reset.
   useEffect(() => {
     if (settings && !savedRef.current) {
-      // First load â€” set both form and the saved baseline
+      // First load — set both form and the saved baseline
       const snapshot = { ...settings };
       savedRef.current = snapshot;
       setForm(snapshot);
     }
   }, [settings]);
 
-  if (!form) return <LoadingSpinner message="Loading settingsâ€¦" />;
+  if (!form) return <LoadingSpinner message="Loading settings…" />;
 
   const set = (e) => {
     const { name, value, type } = e.target;
@@ -88,7 +88,7 @@ export default function SiteContentPage() {
     setSuccess(false);
   };
 
-  // â”€â”€ Logo file selection â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // -- Logo file selection --
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -191,7 +191,7 @@ export default function SiteContentPage() {
           </button>
           <button className="btn btn-ercms-primary" onClick={handleSave} disabled={saving}>
             {saving
-              ? <><span className="spinner-border spinner-border-sm me-2" />Savingâ€¦</>
+              ? <><span className="spinner-border spinner-border-sm me-2" />Saving…</>
               : <><i className="bi bi-check-circle me-1" />Save Changes</>}
           </button>
         </div>
@@ -199,11 +199,11 @@ export default function SiteContentPage() {
 
       {error   && <ErrorMessage error={error} onDismiss={() => setError(null)} />}
       {success && <div className="alert alert-success py-2 d-flex align-items-center gap-2" role="status">
-        <i className="bi bi-check-circle-fill" />Settings saved â€” changes are live on the homepage now.
+        <i className="bi bi-check-circle-fill" />Settings saved — changes are live on the homepage now.
       </div>}
 
       <div className="row g-3">
-        {/* â”€â”€ Editor panel â”€â”€ */}
+        {/* -- Editor panel -- */}
         <div className="col-12 col-lg-8">
           <div className="card border-0 shadow-sm">
             {/* Tabs */}
@@ -221,14 +221,14 @@ export default function SiteContentPage() {
             </div>
             <div className="card-body p-4">
 
-              {/* â”€â”€ Logo & Branding â”€â”€ */}
+              {/* -- Logo & Branding -- */}
               {activeTab === 'branding' && (
                 <div>
-                  {/* â”€â”€ Logo Upload â”€â”€ */}
+                  {/* -- Logo Upload -- */}
                   <div className="mb-4 p-4 rounded-3" style={{ background: '#f5f7fa', border: '1px dashed #dee2e6' }}>
                     <h6 className="fw-bold mb-1">Logo Image</h6>
                     <p className="text-muted small mb-3">
-                      Upload an image from your filesystem (PNG, JPG, SVG, GIF, WebP â€” max 2 MB).
+                      Upload an image from your filesystem (PNG, JPG, SVG, GIF, WebP — max 2 MB).
                       This overrides the emoji/icon fallback below.
                     </p>
 
@@ -275,7 +275,7 @@ export default function SiteContentPage() {
                         <button className="btn btn-ercms-primary" onClick={handleLogoUpload}
                           disabled={logoUploading}>
                           {logoUploading
-                            ? <><span className="spinner-border spinner-border-sm me-2" />Uploadingâ€¦</>
+                            ? <><span className="spinner-border spinner-border-sm me-2" />Uploading…</>
                             : <><i className="bi bi-cloud-upload me-1" />Upload Logo</>}
                         </button>
                       )}
@@ -293,7 +293,7 @@ export default function SiteContentPage() {
                     {logoSuccess && <div className="alert alert-success py-2 mt-2 mb-0 small"><i className="bi bi-check-circle me-1" />Logo uploaded and live.</div>}
                   </div>
 
-                  {/* â”€â”€ Fallback: Emoji â”€â”€ */}
+                  {/* -- Fallback: Emoji -- */}
                   <div className="mb-3">
                     <label className="form-label fw-semibold">
                       Logo Emoji <span className="text-muted fw-normal small">(used when no image is uploaded)</span>
@@ -303,7 +303,7 @@ export default function SiteContentPage() {
                     <div className="form-text">A single emoji. Leave blank to use the Bootstrap icon below.</div>
                   </div>
 
-                  {/* â”€â”€ Fallback: Icon â”€â”€ */}
+                  {/* -- Fallback: Icon -- */}
                   <div className="mb-3">
                     <label className="form-label fw-semibold">
                       Logo Bootstrap Icon <span className="text-muted fw-normal small">(used when no image or emoji)</span>
@@ -324,7 +324,7 @@ export default function SiteContentPage() {
 
                   <hr />
 
-                  {/* â”€â”€ Site name & footer â”€â”€ */}
+                  {/* -- Site name & footer -- */}
                   <div className="mb-3">
                     <label className="form-label fw-semibold">Site Name</label>
                     <input name="site_name" type="text" className="form-control"
@@ -338,7 +338,7 @@ export default function SiteContentPage() {
                 </div>
               )}
 
-              {/* â”€â”€ Hero Section â”€â”€ */}
+              {/* -- Hero Section -- */}
               {activeTab === 'hero' && (
                 <div>
                   <div className="mb-3">
@@ -387,7 +387,7 @@ export default function SiteContentPage() {
                 </div>
               )}
 
-              {/* â”€â”€ Colors â”€â”€ */}
+              {/* -- Colors -- */}
               {activeTab === 'colors' && (
                 <div>
                   <p className="text-muted small mb-4">
@@ -400,7 +400,7 @@ export default function SiteContentPage() {
                 </div>
               )}
 
-              {/* â”€â”€ Advanced â”€â”€ */}
+              {/* -- Advanced -- */}
               {activeTab === 'advanced' && (
                 <div>
                   <div className="mb-3">
@@ -419,7 +419,7 @@ export default function SiteContentPage() {
           </div>
         </div>
 
-        {/* â”€â”€ Live Preview panel â”€â”€ */}
+        {/* -- Live Preview panel -- */}
         <div className="col-12 col-lg-4">
           <div className="card border-0 shadow-sm">
             <div className="card-header bg-white fw-semibold">
@@ -480,7 +480,7 @@ export default function SiteContentPage() {
                   fontSize: '0.85rem', fontWeight: 900, color: 'rgba(255,255,255,0.06)',
                   letterSpacing: '0.05em', marginBottom: '0.5rem',
                 }}>
-                  {form.watermark_1 || 'â€”'}
+                  {form.watermark_1 || '—'}
                 </div>
                 <div className="text-white small" style={{ fontSize: '0.7rem', opacity: 0.5 }}>
                   SVG 1 watermark (faded behind animation)

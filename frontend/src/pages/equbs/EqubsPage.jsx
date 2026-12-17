@@ -1,5 +1,5 @@
 ﻿/**
- * EqubsPage â€” Organizers and Admins manage Equb groups.
+ * EqubsPage — Organizers and Admins manage Equb groups.
  *
  * Clean rewrite: detail view manages its own state via useEffect + local
  * loading so it always fetches fresh data and re-renders correctly.
@@ -32,9 +32,9 @@ const EMPTY_FORM = {
   start_date: '', expected_end_date: '',
 };
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --
 // Equb Form
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --
 function EqubForm({ initial = EMPTY_FORM, onSave, onCancel, saving, error, isEdit }) {
   const { t } = useTranslation();
   const [form, setForm] = useState({ ...EMPTY_FORM, ...initial });
@@ -105,7 +105,7 @@ function EqubForm({ initial = EMPTY_FORM, onSave, onCancel, saving, error, isEdi
       </div>
       <div className="d-flex gap-2 mt-4">
         <button type="submit" className="btn btn-ercms-primary" disabled={saving}>
-          {saving ? <><span className="spinner-border spinner-border-sm me-2" />{isEdit ? 'Savingâ€¦' : 'Creatingâ€¦'}</> : isEdit ? 'Save Changes' : 'Create Equb'}
+          {saving ? <><span className="spinner-border spinner-border-sm me-2" />{isEdit ? 'Saving…' : 'Creating…'}</> : isEdit ? 'Save Changes' : 'Create Equb'}
         </button>
         <button type="button" className="btn btn-outline-secondary" onClick={onCancel} disabled={saving}>Cancel</button>
       </div>
@@ -113,9 +113,9 @@ function EqubForm({ initial = EMPTY_FORM, onSave, onCancel, saving, error, isEdi
   );
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Status Dropdown â€” pure React, no Bootstrap JS
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --
+// Status Dropdown — pure React, no Bootstrap JS
+// --
 function StatusDropdown({ currentStatus, onSelect, locked }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -163,9 +163,9 @@ function StatusDropdown({ currentStatus, onSelect, locked }) {
   );
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Detail View â€” manages its own data fetch
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --
+// Detail View — manages its own data fetch
+// --
 function EqubDetail({ equbId, canEditFn, userRole, onBack, onDeleted, onListRefetch }) {
   const navigate = useNavigate();
   const [equb, setEqub]       = useState(null);
@@ -198,7 +198,7 @@ function EqubDetail({ equbId, canEditFn, userRole, onBack, onDeleted, onListRefe
     setActionError(null);
     try {
       await updateEqubStatus(equbId, newStatus);
-      // Re-fetch from server â€” guaranteed fresh data
+      // Re-fetch from server — guaranteed fresh data
       await load();
       onListRefetch();
     } catch (err) {
@@ -240,7 +240,7 @@ function EqubDetail({ equbId, canEditFn, userRole, onBack, onDeleted, onListRefe
     }
   };
 
-  if (loading) return <LoadingSpinner message="Loading Equbâ€¦" />;
+  if (loading) return <LoadingSpinner message="Loading Equb…" />;
   if (error)   return <ErrorMessage error={error} />;
   if (!equb)   return null;
 
@@ -335,7 +335,7 @@ function EqubDetail({ equbId, canEditFn, userRole, onBack, onDeleted, onListRefe
         </div>
       )}
 
-      {/* Status bar â€” prominent, full width */}
+      {/* Status bar — prominent, full width */}
       <div className="card border-0 shadow-sm mb-3">
         <div className="card-body py-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
           <div className="d-flex align-items-center gap-3">
@@ -343,7 +343,7 @@ function EqubDetail({ equbId, canEditFn, userRole, onBack, onDeleted, onListRefe
             <StatusBadge status={equb.status} label={STATUS_LABELS[equb.status]} />
             {actionSaving && (
               <span className="text-muted small">
-                <span className="spinner-border spinner-border-sm me-1" />Updatingâ€¦
+                <span className="spinner-border spinner-border-sm me-1" />Updating…
               </span>
             )}
           </div>
@@ -377,9 +377,9 @@ function EqubDetail({ equbId, canEditFn, userRole, onBack, onDeleted, onListRefe
                   ['Contribution',       `ETB ${Number(equb.contribution_amount).toLocaleString()}`],
                   ['Members',            `${equb.member_count} / ${equb.max_members || 'âˆž'}`],
                   ['Multiple members',   equb.allow_multiple_memberships ? 'Allowed' : 'Not allowed'],
-                  ['Start date',         equb.start_date || 'â€”'],
-                  ['Expected end',       equb.expected_end_date || 'â€”'],
-                  ['Organizer',          equb.organizer_detail?.full_name || 'â€”'],
+                  ['Start date',         equb.start_date || '—'],
+                  ['Expected end',       equb.expected_end_date || '—'],
+                  ['Organizer',          equb.organizer_detail?.full_name || '—'],
                   ['Created',            new Date(equb.created_at).toLocaleDateString()],
                 ].map(([label, value]) => (
                   <React.Fragment key={label}>
@@ -434,9 +434,9 @@ function EqubDetail({ equbId, canEditFn, userRole, onBack, onDeleted, onListRefe
   );
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --
 // Main EqubsPage
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --
 export default function EqubsPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -505,7 +505,7 @@ export default function EqubsPage() {
     );
   }
 
-  // â”€â”€ List view â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // -- List view --
   return (
     <div>
       <div className="ercms-page-header d-flex justify-content-between align-items-center">
@@ -521,7 +521,7 @@ export default function EqubsPage() {
         )}
       </div>
 
-      {isLoading && <LoadingSpinner message="Loading Equb groupsâ€¦" />}
+      {isLoading && <LoadingSpinner message="Loading Equb groups…" />}
       {error && <ErrorMessage error={error} />}
 
       {!isLoading && !error && (
@@ -562,7 +562,7 @@ export default function EqubsPage() {
                       <td>{Number(eq.contribution_amount).toLocaleString()}</td>
                       <td>{eq.member_count} / {eq.max_members || 'âˆž'}</td>
                       <td>{eq.organizer_name}</td>
-                      <td>{eq.start_date || 'â€”'}</td>
+                      <td>{eq.start_date || '—'}</td>
                       <td>
                         <button className="btn btn-sm btn-outline-primary"
                           onClick={() => { setSelectedId(eq.id); setView('detail'); }}>

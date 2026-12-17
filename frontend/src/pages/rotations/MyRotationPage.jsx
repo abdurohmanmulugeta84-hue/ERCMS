@@ -1,5 +1,5 @@
 ﻿/**
- * MyRotationPage â€” Member view of their rotation positions.
+ * MyRotationPage — Member view of their rotation positions.
  */
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +20,7 @@ export default function MyRotationPage() {
         <p className="text-muted mb-0">Your assigned positions in Equb rotation schedules.</p>
       </div>
 
-      {isLoading && <LoadingSpinner message="Loading rotation entriesâ€¦" />}
+      {isLoading && <LoadingSpinner message="Loading rotation entries…" />}
       {error && <ErrorMessage error={error} />}
 
       {!isLoading && !error && (
@@ -57,7 +57,7 @@ export default function MyRotationPage() {
                     </div>
                     <dl className="row small mb-0 mt-2">
                       <dt className="col-5 text-muted">Expected date</dt>
-                      <dd className="col-7">{entry.expected_payout_date || 'â€”'}</dd>
+                      <dd className="col-7">{entry.expected_payout_date || '—'}</dd>
                       {entry.notes && (
                         <>
                           <dt className="col-5 text-muted">Notes</dt>

@@ -1,5 +1,5 @@
 ﻿/**
- * WithdrawalsPage â€” Organizer / Admin view.
+ * WithdrawalsPage — Organizer / Admin view.
  * Lists all withdrawal requests with approve/reject modal.
  */
 import React, { useState } from 'react';
@@ -67,7 +67,7 @@ function ReviewModal({ request, onDone, onClose }) {
                   </label>
                   <textarea id="wr_note" className="form-control" rows={2}
                     value={note} onChange={e => setNote(e.target.value)}
-                    disabled={saving} placeholder="Reason for decisionâ€¦" />
+                    disabled={saving} placeholder="Reason for decision…" />
                 </div>
               </div>
               <div className="modal-footer">
@@ -75,7 +75,7 @@ function ReviewModal({ request, onDone, onClose }) {
                 <button type="submit"
                   className={`btn btn-${action === 'approve' ? 'success' : 'danger'}`}
                   disabled={saving}>
-                  {saving ? <><span className="spinner-border spinner-border-sm me-2" />Processingâ€¦</>
+                  {saving ? <><span className="spinner-border spinner-border-sm me-2" />Processing…</>
                     : action === 'approve' ? 'Approve' : 'Reject'}
                 </button>
               </div>
@@ -119,7 +119,7 @@ export default function WithdrawalsPage() {
         ))}
       </div>
 
-      {isLoading && <LoadingSpinner message="Loading requestsâ€¦" />}
+      {isLoading && <LoadingSpinner message="Loading requests…" />}
       {error && <ErrorMessage error={error} />}
 
       {!isLoading && !error && (
