@@ -58,9 +58,14 @@ app.use(notFound);
 app.use(errorHandler);
 
 // ── Start ────────────────────────────────────────────────────────────────────
-const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => {
-  console.log(`ERCMS API running on port ${PORT}`);
-});
+// Only bind a port when run directly (node src/index.js / npm start).
+// Under Jest the app is imported for supertest and must NOT hold the port
+// or the event loop alive.
+if (require.main === module) {
+  const PORT = process.env.PORT || 4000;
+  app.listen(PORT, () => {
+    console.log(`ERCMS API running on port ${PORT}`);
+  });
+}
 
 module.exports = app;
