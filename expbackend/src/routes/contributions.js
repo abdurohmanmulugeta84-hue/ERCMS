@@ -182,6 +182,75 @@ router.get('/outstanding/', requireAuth, async (req, res) => {
   res.json(result);
 });
 
+// ── Payments sub-routes — MUST precede the /:id/ catch-all ──────────────────────
+
+router.post('/payments/', requireAuth, async (req, res) => {
+  // Frontend record-payment path: body { contribution, amount, method, ... }
+  if (!['admin', 'treasurer'].includes(req.user.role)) {
+    return res.status(403).json({ detail: 'Only treasurers and admins can record payments.' });
+  }
+  const { contribution, amount, method, gateway_reference, notes } = req.body || {};
+  if (!contribution || !amount) return res.status(400).json({ detail: 'contribution and amount are required.' });
+
+  const c = await prisma.contribution.findUnique({
+    where:   { id: Number(contribution) },
+    include: { membership: { include: { user: true } } },
+  });
+  if (!c) return res.status(404).json({ detail: 'Contribution not found.' });
+  if (!['submitted', 'outstanding'].includes(c.status)) {
+    return res.status(400).json({ detail: `Cannot record payment for a contribution with status '${c.status}'.` });
+  }
+
+  const payment = await prisma.payment.create({
+    data: {
+      contributionId:   c.id,
+      amount:          parseFloat(amount),
+      method:          method || 'cash',
+      status:          'completed',
+      gatewayReference: gateway_reference || '',
+      paymentReference: generatePaymentRef(),
+      recordedById:    req.user.id,
+      notes:           notes || '',
+    },
+    include: { recordedBy: true },
+  });
+  await writeAuditLog({ actor: req.user, action: 'payment_recorded', modelName: 'Payment', objectId: payment.id });
+  res.status(201).json(fmtPayment(payment));
+});
+
+router.get('/payments/', requireAuth, async (req, res) => {
+  let where = {};
+
+  if (req.user.role === 'member') {
+    // Members see only payments on their own contributions
+    const memberships = await prisma.membership.findMany({ where: { userId: req.user.id }, select: { id: true } });
+    where.contribution = { membershipId: { in: memberships.map(m => m.id) } };
+  } else if (req.query.equb) {
+    where.contribution = { equbId: Number(req.query.equb) };
+  }
+
+  const items = await prisma.payment.findMany({
+    where,
+    include: { recordedBy: true, contribution: { include: { membership: { include: { user: true } }, equb: true } } },
+    orderBy: { createdAt: 'desc' },
+  });
+  res.json(items.map(fmtPayment));
+});
+
+router.get('/payments/:id/', requireAuth, async (req, res) => {
+  const p = await prisma.payment.findUnique({
+    where:   { id: Number(req.params.id) },
+    include: { recordedBy: true, contribution: { include: { membership: { include: { user: true } } } } },
+  });
+  if (!p) return res.status(404).json({ detail: 'Payment not found.' });
+
+  // Members can only view their own payments
+  if (req.user.role === 'member' && p.contribution?.membership?.userId !== req.user.id) {
+    return res.status(403).json({ detail: 'Permission denied.' });
+  }
+  res.json(fmtPayment(p));
+});
+
 // ── GET /:id/ ─────────────────────────────────────────────────────────────────
 router.get('/:id/', requireAuth, async (req, res) => {
   const c = await prisma.contribution.findUnique({
@@ -279,37 +348,3 @@ router.post('/:id/payment/', requireAuth, async (req, res) => {
 
 module.exports = router;
 
-// ── Payments sub-router at /api/contributions/payments/ ───────────────────────
-// Django has GET /api/payments/ and GET /api/payments/:id/ — mirrored here
-
-router.get('/payments/', requireAuth, async (req, res) => {
-  let where = {};
-  if (req.query.equb) where.contribution = { equbId: Number(req.query.equb) };
-
-  if (req.user.role === 'member') {
-    // Members see only payments on their own contributions
-    const memberships = await prisma.membership.findMany({ where: { userId: req.user.id }, select: { id: true } });
-    where.contribution = { membershipId: { in: memberships.map(m => m.id) } };
-  }
-
-  const items = await prisma.payment.findMany({
-    where,
-    include: { recordedBy: true, contribution: { include: { membership: { include: { user: true } }, equb: true } } },
-    orderBy: { createdAt: 'desc' },
-  });
-  res.json(items.map(fmtPayment));
-});
-
-router.get('/payments/:id/', requireAuth, async (req, res) => {
-  const p = await prisma.payment.findUnique({
-    where:   { id: Number(req.params.id) },
-    include: { recordedBy: true, contribution: { include: { membership: { include: { user: true } } } } },
-  });
-  if (!p) return res.status(404).json({ detail: 'Payment not found.' });
-
-  // Members can only view their own payments
-  if (req.user.role === 'member' && p.contribution?.membership?.userId !== req.user.id) {
-    return res.status(403).json({ detail: 'Permission denied.' });
-  }
-  res.json(fmtPayment(p));
-});

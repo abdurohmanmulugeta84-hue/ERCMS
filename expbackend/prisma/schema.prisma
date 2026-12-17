@@ -145,6 +145,7 @@ model Membership {
   contributions    Contribution[]
   rotationEntries  RotationEntry[]
   withdrawalRequests WithdrawalRequest[]
+  attendances      Attendance[]
 
   @@unique([userId, equbId])
   @@map("memberships")
@@ -335,14 +336,17 @@ enum AttendanceStatus {
 }
 
 model Attendance {
-  id        Int              @id @default(autoincrement())
-  meetingId Int
-  meeting   Meeting          @relation(fields: [meetingId], references: [id])
-  userId    Int
-  user      User             @relation(fields: [userId], references: [id])
-  status    AttendanceStatus @default(absent)
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
+  id           Int              @id @default(autoincrement())
+  meetingId    Int
+  meeting      Meeting          @relation(fields: [meetingId], references: [id])
+  userId       Int
+  user         User             @relation(fields: [userId], references: [id])
+  membershipId Int?
+  membership   Membership?      @relation(fields: [membershipId], references: [id])
+  status       AttendanceStatus @default(absent)
+  notes        String           @default("")
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
 
   @@unique([meetingId, userId])
   @@map("attendances")
@@ -414,6 +418,8 @@ model SiteSetting {
   logoEmoji       String   @default("🏦")
   logoIcon        String   @default("bi-bank")
   primaryColor    String   @default("#0d6efd")
+  primaryDarkColor String  @default("#134d2b")
+  accentColor     String   @default("#f4a81d")
   secondaryColor  String   @default("#6c757d")
   heroTitle       String   @default("Equb Management, Modernized.")
   heroSubtitle    String   @default("A centralized platform for managing traditional Ethiopian Equb savings groups.")

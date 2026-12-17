@@ -48,6 +48,8 @@ function fmtSetting(s) {
     logo_emoji:        s.logoEmoji,
     logo_icon:         s.logoIcon,
     primary_color:     s.primaryColor,
+    primary_dark_color: s.primaryDarkColor,
+    accent_color:      s.accentColor,
     secondary_color:   s.secondaryColor,
     hero_title:        s.heroTitle,
     hero_subtitle:     s.heroSubtitle,
@@ -59,6 +61,7 @@ function fmtSetting(s) {
     footer_text:       s.footerText,
     svg_cycle_seconds: s.svgCycleSeconds,
     logo_image_url:    s.logoImageUrl || null,
+    logo_image:        s.logoImageUrl || null,
   };
 }
 
@@ -72,29 +75,35 @@ router.get('/site-settings/', async (req, res) => {
 router.patch('/site-settings/', requireAuth, async (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ detail: 'Admin only.' });
   const {
-    site_name, logo_emoji, logo_icon, primary_color, secondary_color,
+    site_name, logo_emoji, logo_icon, primary_color, primary_dark_color,
+    accent_color, secondary_color,
     hero_title, hero_subtitle, cta_primary_text, cta_secondary_text,
     watermark_1, watermark_2, watermark_3, footer_text, svg_cycle_seconds,
   } = req.body;
+
+  const fields = {
+    ...(site_name           !== undefined && { siteName: site_name }),
+    ...(logo_emoji          !== undefined && { logoEmoji: logo_emoji }),
+    ...(logo_icon           !== undefined && { logoIcon: logo_icon }),
+    ...(primary_color       !== undefined && { primaryColor: primary_color }),
+    ...(primary_dark_color  !== undefined && { primaryDarkColor: primary_dark_color }),
+    ...(accent_color        !== undefined && { accentColor: accent_color }),
+    ...(secondary_color     !== undefined && { secondaryColor: secondary_color }),
+    ...(hero_title         !== undefined && { heroTitle: hero_title }),
+    ...(hero_subtitle      !== undefined && { heroSubtitle: hero_subtitle }),
+    ...(cta_primary_text   !== undefined && { ctaPrimaryText: cta_primary_text }),
+    ...(cta_secondary_text !== undefined && { ctaSecondaryText: cta_secondary_text }),
+    ...(watermark_1        !== undefined && { watermark1: watermark_1 }),
+    ...(watermark_2        !== undefined && { watermark2: watermark_2 }),
+    ...(watermark_3        !== undefined && { watermark3: watermark_3 }),
+    ...(footer_text        !== undefined && { footerText: footer_text }),
+    ...(svg_cycle_seconds  !== undefined && { svgCycleSeconds: parseInt(svg_cycle_seconds) }),
+  };
+
   const s = await prisma.siteSetting.upsert({
     where:  { id: 1 },
-    create: { id: 1 },
-    update: {
-      ...(site_name          !== undefined && { siteName: site_name }),
-      ...(logo_emoji         !== undefined && { logoEmoji: logo_emoji }),
-      ...(logo_icon          !== undefined && { logoIcon: logo_icon }),
-      ...(primary_color      !== undefined && { primaryColor: primary_color }),
-      ...(secondary_color    !== undefined && { secondaryColor: secondary_color }),
-      ...(hero_title         !== undefined && { heroTitle: hero_title }),
-      ...(hero_subtitle      !== undefined && { heroSubtitle: hero_subtitle }),
-      ...(cta_primary_text   !== undefined && { ctaPrimaryText: cta_primary_text }),
-      ...(cta_secondary_text !== undefined && { ctaSecondaryText: cta_secondary_text }),
-      ...(watermark_1        !== undefined && { watermark1: watermark_1 }),
-      ...(watermark_2        !== undefined && { watermark2: watermark_2 }),
-      ...(watermark_3        !== undefined && { watermark3: watermark_3 }),
-      ...(footer_text        !== undefined && { footerText: footer_text }),
-      ...(svg_cycle_seconds  !== undefined && { svgCycleSeconds: parseInt(svg_cycle_seconds) }),
-    },
+    create: { id: 1, ...fields },   // honour the payload when the row is missing too
+    update: fields,
   });
   await writeAuditLog({ actor: req.user, action: 'site_settings_updated', modelName: 'SiteSetting', objectId: 1, details: { fields: Object.keys(req.body) } });
   res.json(fmtSetting(s));
@@ -108,6 +117,23 @@ router.post('/site-settings/logo/', requireAuth, upload.single('logo'), async (r
   const url = `/media/logos/${req.file.filename}`;
   await prisma.siteSetting.upsert({ where: { id: 1 }, create: { id: 1, logoImageUrl: url }, update: { logoImageUrl: url } });
   res.json({ detail: 'Logo uploaded successfully.', logo_image_url: url });
+});
+
+// ── DELETE /site-settings/logo/ — frontend remove-logo ────────────────────────
+router.delete('/site-settings/logo/', requireAuth, async (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ detail: 'Admin only.' });
+  const existing = await prisma.siteSetting.findUnique({ where: { id: 1 } });
+  if (existing?.logoImageUrl) {
+    try {
+      const fs = require('fs');
+      const pathLib = require('path');
+      const file = pathLib.join(process.cwd(), existing.logoImageUrl.replace(/^\//, ''));
+      if (fs.existsSync(file)) fs.unlinkSync(file);
+    } catch { /* best-effort cleanup */ }
+  }
+  await prisma.siteSetting.upsert({ where: { id: 1 }, create: { id: 1 }, update: { logoImageUrl: '' } });
+  await writeAuditLog({ actor: req.user, action: 'site_logo_removed', modelName: 'SiteSetting', objectId: 1, details: {} });
+  res.json({ detail: 'Logo removed. Falling back to emoji/icon.' });
 });
 
 // ── GET /financial-summary/ ───────────────────────────────────────────────────

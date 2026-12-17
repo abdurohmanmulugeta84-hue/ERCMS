@@ -207,4 +207,21 @@ router.patch('/:id/entries/:eid/', requireAuth, async (req, res) => {
   res.json(fmtEntry(updated));
 });
 
+// ── DELETE /:id/entries/:eid/ ─────────────────────────────────────────────────
+router.delete('/:id/entries/:eid/', requireAuth, async (req, res) => {
+  if (!['admin', 'organizer'].includes(req.user.role)) return res.status(403).json({ detail: 'Permission denied.' });
+  if (!(await canManageSchedule(req.user, Number(req.params.id)))) {
+    return res.status(403).json({ detail: 'You can only manage entries for your own Equbs.' });
+  }
+  const entry = await prisma.rotationEntry.findFirst({
+    where: { id: Number(req.params.eid), scheduleId: Number(req.params.id) },
+  });
+  if (!entry) return res.status(404).json({ detail: 'Entry not found.' });
+  if (entry.status === 'completed') {
+    return res.status(400).json({ detail: 'Completed rotation entries cannot be deleted.' });
+  }
+  await prisma.rotationEntry.delete({ where: { id: entry.id } });
+  res.status(204).end();
+});
+
 module.exports = router;

@@ -13,12 +13,14 @@ const { sendNotification } = require('../utils/notifications');
 const { writeAuditLog } = require('../utils/audit');
 
 function fmtWR(w) {
+  const full = w.user ? (`${w.user.firstName} ${w.user.lastName}`.trim() || w.user.username) : undefined;
   return {
     id:           w.id,
     membership:   w.membershipId,
     equb_name:    w.membership?.equb?.name,
     user:         w.userId,
-    user_name:    w.user ? (`${w.user.firstName} ${w.user.lastName}`.trim() || w.user.username) : undefined,
+    user_name:    full,
+    member_name:  full,   // alias the frontend table binds to
     reason:       w.reason,
     status:       w.status,
     review_note:  w.reviewNote,
@@ -88,28 +90,32 @@ router.post('/:id/review/', requireAuth, async (req, res) => {
     return res.status(400).json({ detail: 'This withdrawal request has already been reviewed.' });
   }
 
-  const { decision, review_note } = req.body;
-  if (!['approved', 'rejected'].includes(decision)) return res.status(400).json({ detail: "decision must be 'approved' or 'rejected'." });
+  const { action, decision, review_note } = req.body;
+
+  // Accept the frontend verb form and the status form.
+  const resolved = { approve: 'approved', reject: 'rejected', approved: 'approved', rejected: 'rejected' }[action] ||
+                   { approve: 'approved', reject: 'rejected', approved: 'approved', rejected: 'rejected' }[decision];
+  if (!resolved) return res.status(400).json({ detail: "Provide action ('approve'/'reject')." });
 
   const updated = await prisma.withdrawalRequest.update({
     where: { id: w.id },
-    data: { status: decision, reviewNote: review_note || '', reviewedBy: req.user.id, reviewedAt: new Date() },
+    data: { status: resolved, reviewNote: review_note || '', reviewedBy: req.user.id, reviewedAt: new Date() },
     include: INCLUDE,
   });
 
-  if (decision === 'approved') {
+  if (resolved === 'approved') {
     await prisma.membership.update({ where: { id: w.membershipId }, data: { status: 'exited' } });
   }
 
-  const notifType = decision === 'approved' ? 'withdrawal_approved' : 'withdrawal_rejected';
+  const notifType = resolved === 'approved' ? 'withdrawal_approved' : 'withdrawal_rejected';
   await sendNotification({
     recipientId: w.userId, notificationType: notifType,
-    title: `Withdrawal Request ${decision === 'approved' ? 'Approved' : 'Rejected'}`,
-    message: `Your withdrawal request has been ${decision}.${review_note ? ` Note: ${review_note}` : ''}`,
+    title: `Withdrawal Request ${resolved === 'approved' ? 'Approved' : 'Rejected'}`,
+    message: `Your withdrawal request has been ${resolved}.${review_note ? ` Note: ${review_note}` : ''}`,
     relatedObjectType: 'WithdrawalRequest', relatedObjectId: w.id,
   });
 
-  await writeAuditLog({ actor: req.user, action: `withdrawal_${decision}`, modelName: 'WithdrawalRequest', objectId: w.id });
+  await writeAuditLog({ actor: req.user, action: `withdrawal_${resolved}`, modelName: 'WithdrawalRequest', objectId: w.id });
   res.json(fmtWR(updated));
 });
 

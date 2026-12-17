@@ -8,23 +8,17 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      // Proxy all /api/* requests to Django during development.
-      // This makes the frontend and backend appear on the same origin,
-      // which means session cookies and CSRF work without CORS complexity.
+      // Proxy all /api/* requests to the EXPRESS backend (expbackend, port 4000)
+      // during development. Switch target back to 127.0.0.1:8000 to use the
+      // Django backend instead.
       '/api': {
-        target: 'http://127.0.0.1:8000',
+        target: 'http://127.0.0.1:4000',
         changeOrigin: true,
         secure: false,
       },
       // Proxy media files (uploaded logos etc.)
       '/media': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
-        secure: false,
-      },
-      // Also proxy the Django admin interface if you need it from port 5173
-      '/admin': {
-        target: 'http://127.0.0.1:8000',
+        target: 'http://127.0.0.1:4000',
         changeOrigin: true,
         secure: false,
       },

@@ -14,10 +14,12 @@ const { sendNotification } = require('../utils/notifications');
 const { writeAuditLog } = require('../utils/audit');
 
 function fmtMembership(m) {
+  const full = m.user ? (`${m.user.firstName} ${m.user.lastName}`.trim() || m.user.username) : undefined;
   return {
     id:               m.id,
     user:             m.userId,
-    user_name:        m.user ? (`${m.user.firstName} ${m.user.lastName}`.trim() || m.user.username) : undefined,
+    user_name:        full,
+    user_full_name:   full,   // alias the frontend tables bind to
     user_email:       m.user?.email,
     equb:             m.equbId,
     equb_name:        m.equb?.name,
@@ -125,16 +127,25 @@ router.post('/:id/review/', requireAuth, async (req, res) => {
     return res.status(403).json({ detail: 'You can only review memberships for your own Equbs.' });
   }
 
-  const { decision, review_note } = req.body;
-  const VALID = ['approved', 'rejected', 'suspended', 'exited'];
-  if (!VALID.includes(decision)) {
-    return res.status(400).json({ detail: `Invalid decision. Choose from: ${VALID.join(', ')}` });
+  const { action, decision, review_note } = req.body;
+
+  // Accept the frontend's verb form (approve/reject/suspend/restore) and the
+  // status form used elsewhere (approved/rejected/suspended/exited).
+  const ACTION_MAP = {
+    approve: 'approved', reject: 'rejected',
+    suspend: 'suspended', restore: 'approved', exit: 'exited',
+    approved: 'approved', rejected: 'rejected',
+    suspended: 'suspended', exited: 'exited',
+  };
+  const resolved = ACTION_MAP[action] || ACTION_MAP[decision];
+  if (!resolved) {
+    return res.status(400).json({ detail: "Provide action ('approve'/'reject'/'suspend'/'exit') or a decision status." });
   }
 
   const updated = await prisma.membership.update({
     where: { id: m.id },
     data: {
-      status:     decision,
+      status:     resolved,
       reviewNote: review_note || '',
       reviewedBy: req.user.id,
       reviewedAt: new Date(),
@@ -148,18 +159,47 @@ router.post('/:id/review/', requireAuth, async (req, res) => {
     rejected:  { type: 'membership_rejected',  title: 'Membership Rejected'  },
     suspended: { type: 'membership_suspended', title: 'Membership Suspended' },
   };
-  if (notifMap[decision]) {
+  if (notifMap[resolved]) {
     await sendNotification({
       recipientId:      m.userId,
-      notificationType: notifMap[decision].type,
-      title:            notifMap[decision].title,
-      message:          `Your membership in ${m.equb.name} has been ${decision}.${review_note ? ` Note: ${review_note}` : ''}`,
+      notificationType: notifMap[resolved].type,
+      title:            notifMap[resolved].title,
+      message:          `Your membership in ${m.equb.name} has been ${resolved}.${review_note ? ` Note: ${review_note}` : ''}`,
       relatedObjectType: 'Membership',
       relatedObjectId:   m.id,
     });
   }
 
-  await writeAuditLog({ actor: req.user, action: `membership_${decision}`, modelName: 'Membership', objectId: m.id });
+  await writeAuditLog({ actor: req.user, action: `membership_${resolved}`, modelName: 'Membership', objectId: m.id });
+  res.json(fmtMembership(updated));
+});
+
+// ── PATCH /:id/status/ — direct status change (suspend / restore) ──────────
+router.patch('/:id/status/', requireAuth, async (req, res) => {
+  if (!['admin', 'organizer'].includes(req.user.role)) {
+    return res.status(403).json({ detail: 'Only organizers and admins can change membership status.' });
+  }
+  const m = await prisma.membership.findUnique({
+    where:   { id: Number(req.params.id) },
+    include: { user: true, equb: true },
+  });
+  if (!m) return res.status(404).json({ detail: 'Membership not found.' });
+  if (req.user.role === 'organizer' && m.equb.organizerId !== req.user.id) {
+    return res.status(403).json({ detail: 'You can only manage memberships for your own Equbs.' });
+  }
+
+  const { status } = req.body;
+  const VALID = ['pending', 'approved', 'rejected', 'suspended', 'exited'];
+  if (!VALID.includes(status)) {
+    return res.status(400).json({ status: [`Invalid status. Choose from: ${VALID.join(', ')}`] });
+  }
+
+  const updated = await prisma.membership.update({
+    where: { id: m.id },
+    data:  { status },
+    include: { user: true, equb: true },
+  });
+  await writeAuditLog({ actor: req.user, action: `membership_status_${status}`, modelName: 'Membership', objectId: m.id });
   res.json(fmtMembership(updated));
 });
 

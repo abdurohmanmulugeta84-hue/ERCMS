@@ -38,22 +38,40 @@ router.get('/unread-count/', requireAuth, async (req, res) => {
   res.json({ unread_count: count });
 });
 
-// ── POST /mark-read/ — mark all as read ───────────────────────────────────────
-router.post('/mark-read/', requireAuth, async (req, res) => {
-  await prisma.notification.updateMany({
-    where:  { recipientId: req.user.id, isRead: false },
-    data:   { isRead: true },
-  });
-  res.json({ detail: 'All notifications marked as read.' });
+// ── POST /:id/read/ — frontend mark-single-read (POST alias) ──────────────────
+router.post('/:id/read/', requireAuth, async (req, res) => {
+  const n = await prisma.notification.findUnique({ where: { id: Number(req.params.id) } });
+  if (!n) return res.status(404).json({ detail: 'Notification not found.' });
+  if (n.recipientId !== req.user.id) return res.status(403).json({ detail: 'Permission denied.' });
+  const updated = await prisma.notification.update({ where: { id: n.id }, data: { isRead: true } });
+  res.json(fmtNotif(updated));
 });
 
-// ── PATCH /:id/read/ — mark one as read ──────────────────────────────────────
+// ── PATCH /:id/read/ — same behaviour via PATCH ───────────────────────────────
 router.patch('/:id/read/', requireAuth, async (req, res) => {
   const n = await prisma.notification.findUnique({ where: { id: Number(req.params.id) } });
   if (!n) return res.status(404).json({ detail: 'Notification not found.' });
   if (n.recipientId !== req.user.id) return res.status(403).json({ detail: 'Permission denied.' });
   const updated = await prisma.notification.update({ where: { id: n.id }, data: { isRead: true } });
   res.json(fmtNotif(updated));
+});
+
+// ── POST /read-all/ — frontend bulk read ─────────────────────────────────────
+router.post('/read-all/', requireAuth, async (req, res) => {
+  const marked = await prisma.notification.updateMany({
+    where:  { recipientId: req.user.id, isRead: false },
+    data:   { isRead: true },
+  });
+  res.json({ detail: 'All notifications marked as read.', marked_read: marked.count });
+});
+
+// ── POST /mark-read/ — legacy alias ──────────────────────────────────────────
+router.post('/mark-read/', requireAuth, async (req, res) => {
+  const marked = await prisma.notification.updateMany({
+    where:  { recipientId: req.user.id, isRead: false },
+    data:   { isRead: true },
+  });
+  res.json({ detail: 'All notifications marked as read.', marked_read: marked.count });
 });
 
 module.exports = router;

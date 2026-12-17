@@ -153,6 +153,8 @@ describe('AdminPrivilege', () => {
   });
 
   test('organizer can delete own draft equb', async () => {
+    // Deletion is only legal for draft/cancelled/completed equbs — make it draft
+    await prisma.equb.update({ where: { id: equb.id }, data: { status: 'draft' } });
     const token = await login('owner_org');
     const res = await supertest(app).delete(`${EQUB_URL}${equb.id}/`).set('Authorization', `Token ${token}`);
     expect(res.status).toBe(200);
