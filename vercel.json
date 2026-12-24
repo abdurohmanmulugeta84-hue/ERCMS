@@ -1,0 +1,16 @@
+﻿{
+  "buildCommand": "npm run build",
+  "outputDirectory": "frontend/dist",
+  "functions": {
+    "expbackend/src/index.js": {
+      "runtime": "node@20",
+      "memory": 512,
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/expbackend/src/index.js" },
+    { "source": "/media/(.*)", "destination": "/expbackend/src/index.js" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
